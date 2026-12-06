@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#183a33"/><stop offset=".5" stop-color="#244c38"/><stop offset="1" stop-color="#102b28"/></linearGradient>
+  <linearGradient id="ground" x1="0" x2=".5" y1="0" y2="1"><stop stop-color="#ab8d5c"/><stop offset="1" stop-color="#4d4836"/></linearGradient>
+  <linearGradient id="feathers" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#10171e"/><stop offset=".7" stop-color="#263238"/><stop offset="1" stop-color="#0e1720"/></linearGradient>
+  <linearGradient id="breast" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e4c8a3"/><stop offset="1" stop-color="#a68c77"/></linearGradient>
+  <radialGradient id="beam"><stop stop-color="#d1d9a0" stop-opacity=".21"/><stop offset="1" stop-color="#d1d9a0" stop-opacity="0"/></radialGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="15"/></filter>
+</defs>
+<rect width="1100" height="650" fill="url(#sky)"/>
+<!-- atmospheric understory -->
+<path d="M0 0h1100v350Q900 260 780 325T490 296T0 340Z" fill="#092522" opacity=".65"/>
+<g fill="#0c2d26"><path d="M0 0h75Q-35 125 130 340L0 350Z"/><path d="M1100 0H1020Q1142 120 955 350h145Z"/><path d="M165 0h32L265 315l-19 18z"/><path d="M869 0h39L817 284l-31 16z"/></g>
+<g fill="#326144" opacity=".68"><ellipse cx="178" cy="172" rx="160" ry="55" transform="rotate(-32 178 172)"/><ellipse cx="72" cy="262" rx="127" ry="32" transform="rotate(30 72 262)"/><ellipse cx="930" cy="165" rx="172" ry="51" transform="rotate(40 930 165)"/><ellipse cx="1040" cy="265" rx="114" ry="27" transform="rotate(-30 1040 265)"/></g>
+<g stroke="#426f4b" stroke-width="9" stroke-linecap="round" opacity=".7"><path d="M0 186Q140 70 287 88" fill="none"/><path d="M1100 140Q945 52 829 72" fill="none"/><path d="M55 332Q160 258 275 265" fill="none"/><path d="M1070 327Q945 257 849 258" fill="none"/></g>
+<path d="M0 412Q270 344 450 401T840 379T1100 397V650H0Z" fill="#375044"/>
+<path d="M0 472Q230 407 456 454T790 432T1100 466V650H0Z" fill="url(#ground)"/>
+<ellipse cx="590" cy="502" rx="285" ry="71" fill="#bea379" opacity=".37"/>
+<ellipse cx="624" cy="515" rx="140" ry="37" fill="#3d352c" opacity=".63"/><ellipse cx="616" cy="510" rx="115" ry="23" fill="#786248" opacity=".65"/>
+<g fill="#cdb88e" opacity=".6"><ellipse cx="170" cy="562" rx="29" ry="7"/><ellipse cx="310" cy="596" rx="12" ry="4"/><ellipse cx="795" cy="566" rx="31" ry="9"/><ellipse cx="911" cy="502" rx="11" ry="5"/><ellipse cx="1030" cy="581" rx="24" ry="6"/></g>
+<ellipse cx="510" cy="480" rx="220" ry="166" fill="url(#beam)"/>
+<!-- low plants behind bird -->
+<g fill="none" stroke="#1e5034" stroke-width="11" stroke-linecap="round"><path d="M260 463q-60-88-108-87m93 95q-11-105-56-139m52 134q13-71 81-109"/><path d="M837 480q38-94 95-110m-92 106q-24-76-13-141m20 144q55-59 103-67"/></g>
+<style>
+@keyframes digBird {0%,100%{transform:translate(372px,184px) rotate(0deg)} 42%{transform:translate(376px,201px) rotate(5deg)} 68%{transform:translate(369px,183px) rotate(-2deg)}}
+@keyframes dirtPop {0%,22%,100%{opacity:0;transform:translate(0,0)} 32%{opacity:.95} 67%{opacity:0;transform:translate(40px,-43px)}}
+@keyframes lightDance {0%,100%{opacity:.2}50%{opacity:.4}}
+#digging-maleo{animation:digBird 2.2s ease-in-out infinite;transform-origin:520px 475px}
+.dirt-grain{animation:dirtPop 2.2s ease-out infinite}
+</style>
+<!-- Non-maleo comparison bird: small dark brown wader without maleo casque -->
+<g transform="translate(365 188)">
+<ellipse cx="199" cy="283" rx="186" ry="24" fill="#20291f" opacity=".35"/>
+<path d="M135 184Q82 109 66 127Q93 184 129 210Z" fill="#574c39"/>
+<ellipse cx="170" cy="202" rx="119" ry="72" fill="#705e46"/>
+<path d="M93 175Q144 136 211 178Q187 211 128 222Z" fill="#927953"/>
+<path d="M230 194Q256 146 248 101Q248 72 270 65Q305 57 311 92Q317 124 274 147L254 199Z" fill="#64553d"/>
+<circle cx="291" cy="91" r="4.8" fill="#171b17"/>
+<path d="M312 99l52 11-49 9Z" fill="#d19a50"/>
+<path d="M150 256l-6 103m64-102l13 101" stroke="#756b56" stroke-width="7" stroke-linecap="round"/>
+<path d="M143 359l-23 12m23-12l26 8m52-9l-23 12m23-12l25 8" stroke="#7c745a" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- leaves foreground -->
+<g fill="#123b2f" opacity=".85"><path d="M0 425Q90 400 165 496Q79 460 0 500Z"/><path d="M1100 430Q990 403 911 502Q1000 457 1100 502Z"/></g>
+<rect width="1100" height="650" fill="#091817" opacity=".07"/>
+</svg>
