@@ -1,0 +1,218 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Bird, Camera, Egg, House, Moon, RotateCcw, ShieldCheck, Sun, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { RecentEvents } from '@/components/habitat/RecentEvents';
+import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
+import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
+import { sites, type SiteId } from '@/data/cases';
+import { maleoTrackers, predatorSightings, seedEvents, type FieldEvent, type MaleoTracker } from '@/data/field-records';
+import { networkKpis } from '@/data/network';
+import { selectEvents, useAtlasStore } from '@/store/useAtlasStore';
+
+const contextCameras = [{ x: 13, y: 58 }, { x: 25, y: 88 }, { x: 47, y: 15 }, { x: 73, y: 46 }, { x: 86, y: 69 }, { x: 62, y: 83 }];
+const trackerEvent = (trackerId: string) => seedEvents.find((event) => event.target.kind === 'tracker' && event.target.trackerId === trackerId);
+
+function Splash() {
+  const [show, setShow] = useState(false);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    let finish: number | undefined;
+    const start = window.setTimeout(() => {
+      try { if (sessionStorage.getItem('maleocare-intro')) return; } catch { /* storage can be unavailable */ }
+      setShow(true);
+      finish = window.setTimeout(() => {
+        setShow(false);
+        try { sessionStorage.setItem('maleocare-intro', '1'); } catch { /* storage can be unavailable */ }
+      }, reduced ? 200 : 2100);
+    }, 0);
+    return () => { clearTimeout(start); if (finish) clearTimeout(finish); };
+  }, [reduced]);
+
+  return <AnimatePresence>{show && <motion.div className="splash" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .5 }}>
+    <div className="present">ABSOLUTE CINEMA PRESENTS</div><div className="orbit"><span/><span/><div className="portrait"><Image src="/assets/maleo-hero.webp" alt="Maleo in its forest habitat" fill preload sizes="320px" style={{ objectFit: 'cover' }}/></div><i className="orbit-dot"/></div>
+    <h1>maleo<span>care</span></h1><p>Protecting the next generation.</p><div className="loading"><b/> Loading habitat network...</div>
+  </motion.div>}</AnimatePresence>;
+}
+
+function Header() {
+  return <header className="topbar"><Link className="brand" href="/habitat" aria-label="MaleoCare habitat map">
+    <div className="brand-bird"><Bird size={30}/></div><strong>MaleoCare</strong><i/><span>Habitat Monitoring &amp; Conservation Network</span>
+  </Link><div className="header-right"><span>by <b>Absolute Cinema</b></span></div></header>;
+}
+
+function CameraPreview() {
+  const selected = useAtlasStore((state) => state.selectedSite);
+  const close = useAtlasStore((state) => state.close);
+  const views = useAtlasStore((state) => state.cameraViews);
+  const setView = useAtlasStore((state) => state.setCameraView);
+  const site = sites.find((item) => item.id === selected);
+  const view = selected ? views[selected] ?? { night: false, pan: 0 } : { night: false, pan: 0 };
+  const { night, pan } = view;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [close]);
+  if (!site) return null;
+
+  return <motion.aside className="preview" role="dialog" aria-label={`${site.cam} camera preview`} initial={{ opacity: 0, y: 14, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}>
+    <div className="preview-heading"><div><Camera size={19}/><b>{site.cam} — {site.name}</b></div><button className="icon-button" aria-label="Close preview" onClick={close}><X size={20}/></button></div>
+    <div className={`feed ${night ? 'night' : ''}`}>
+      <Image src={night ? site.nightScene : site.scene} alt={`${site.cam} ${night ? 'night infrared' : 'day'} sample camera still`} fill sizes="400px" style={{ objectFit: 'cover', transform: `scale(1.22) translateX(${pan * 7}%)`, transition: 'transform .5s ease' }}/>
+      <span className="feed-live"><i/> SAMPLE STILL</span>
+      <button className="feed-arrow prev" aria-label="Pan camera left" onClick={() => setView(site.id, { pan: Math.max(-2, pan - 1) })}><ArrowLeft/></button>
+      <button className="feed-arrow next" aria-label="Pan camera right" onClick={() => setView(site.id, { pan: Math.min(2, pan + 1) })}><ArrowRight/></button>
+      <div className="feed-mode"><button aria-pressed={!night} className={!night ? 'active' : ''} onClick={() => setView(site.id, { night: false })}><Sun size={15}/> Day</button><button aria-pressed={night} className={night ? 'active' : ''} onClick={() => setView(site.id, { night: true })}><Moon size={15}/> Night (IR)</button></div>
+    </div>
+    <div className="preview-rows"><p><Bird size={17}/><span>{site.ai}</span></p><p><ShieldCheck size={17}/><span>{site.verification}</span></p></div>
+    <Link className="primary-button" href={`/sites/${site.id}?restore=1&selected=${site.id}&viewNight=${night ? '1' : '0'}&viewPan=${pan}`} onClick={() => {
+      try { const state = useAtlasStore.getState(); sessionStorage.setItem('maleocare-map-state', JSON.stringify({ selectedSite: site.id, zoom: state.zoom, pan: state.pan, cameraViews: state.cameraViews, focusedTrackerId: state.focusedTrackerId })); } catch { /* storage can be unavailable */ }
+    }}>See Full Details <ArrowRight size={17}/></Link>
+  </motion.aside>;
+}
+
+function TrackerMarker({ tracker, selected, focused, reducedMotion, onClick }: {
+  tracker: MaleoTracker; selected: boolean; focused: boolean; reducedMotion: boolean; onClick: () => void;
+}) {
+  const isLastSeen = tracker.status === 'last-seen';
+  const variant = isLastSeen ? 'last-seen' : 'active';
+  const image = `/assets/trackers/approved-tracker-${tracker.lifeStage}-${variant}.png`;
+  const loopX = tracker.movementLoop.map((point) => `${point.x}%`);
+  const loopY = tracker.movementLoop.map((point) => `${point.y}%`);
+
+  return <motion.button type="button" data-tracker-id={tracker.trackerId} data-status={tracker.status} className={`tracker-marker ${tracker.lifeStage} ${isLastSeen ? 'last-seen' : 'active'} ${selected || focused ? 'focused' : ''}`}
+    style={{ left: `${tracker.x}%`, top: `${tracker.y}%`, '--tracker-color': tracker.color } as React.CSSProperties}
+    animate={!reducedMotion && tracker.status === 'active' ? { left: loopX, top: loopY } : { left: `${tracker.x}%`, top: `${tracker.y}%` }}
+    transition={tracker.status === 'active' && !reducedMotion ? { duration: tracker.durationSeconds, repeat: Infinity, ease: 'linear' } : { duration: 0 }}
+    onClick={(event) => { event.stopPropagation(); onClick(); }}
+    aria-label={`Open ${tracker.trackerId}, ${tracker.lifeStage === 'chick' ? 'Maleo chick' : 'adult Maleo'}, ${isLastSeen ? 'Last Seen' : 'active tracking'}`}>
+    <Image src={image} alt="" width={74} height={78} sizes="74px" draggable={false}/>
+    <b>{tracker.trackerId}</b>{isLastSeen && <small>Last Seen</small>}
+  </motion.button>;
+}
+
+function Map() {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const zoom = useAtlasStore((state) => state.zoom);
+  const pan = useAtlasStore((state) => state.pan);
+  const selectedSite = useAtlasStore((state) => state.selectedSite);
+  const selectedTrackerId = useAtlasStore((state) => state.selectedTrackerId);
+  const selectedSightingId = useAtlasStore((state) => state.selectedSightingId);
+  const focusedTrackerId = useAtlasStore((state) => state.focusedTrackerId);
+  const focusedSiteId = useAtlasStore((state) => state.focusedSiteId);
+  const alertSentSightingIds = useAtlasStore((state) => state.alertSentSightingIds);
+  const alertEvents = useAtlasStore((state) => state.alertEvents);
+  const toastMessage = useAtlasStore((state) => state.toastMessage);
+  const changeZoom = useAtlasStore((state) => state.changeZoom);
+  const move = useAtlasStore((state) => state.move);
+  const reset = useAtlasStore((state) => state.reset);
+  const open = useAtlasStore((state) => state.open);
+  const openTracker = useAtlasStore((state) => state.openTracker);
+  const openSighting = useAtlasStore((state) => state.openSighting);
+  const close = useAtlasStore((state) => state.close);
+  const clearFocus = useAtlasStore((state) => state.clearFocus);
+  const clearToast = useAtlasStore((state) => state.clearToast);
+  const sendRangerAlert = useAtlasStore((state) => state.sendRangerAlert);
+  const restore = useAtlasStore((state) => state.restore);
+  const reducedMotion = useReducedMotion();
+  const historyEvents = useMemo(() => selectEvents({ alertEvents }), [alertEvents]);
+  const selectedTracker = maleoTrackers.find((item) => item.trackerId === selectedTrackerId);
+  const selectedSighting = predatorSightings.find((item) => item.sightingId === selectedSightingId) ?? null;
+  const focusedSite = sites.find((site) => site.id === focusedSiteId);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (query.get('restore') !== '1') return;
+    try {
+      const saved = sessionStorage.getItem('maleocare-map-state');
+      if (saved) {
+        const parsed = JSON.parse(saved) as { selectedSite: SiteId | null; zoom: number; pan: { x: number; y: number }; cameraViews: Partial<Record<SiteId, { night: boolean; pan: number }>>; focusedTrackerId?: string | null };
+        if ((parsed.selectedSite === null || sites.some((site) => site.id === parsed.selectedSite)) && Number.isFinite(parsed.zoom) && parsed.pan && typeof parsed.pan.x === 'number' && typeof parsed.pan.y === 'number') {
+          restore({ ...parsed, selectedSite: sites.some((site) => site.id === query.get('selected')) ? query.get('selected') as SiteId : parsed.selectedSite });
+          if (parsed.focusedTrackerId) useAtlasStore.setState({ focusedTrackerId: parsed.focusedTrackerId });
+        }
+      }
+    } catch { /* stale or blocked session storage should not prevent the map */ }
+    window.history.replaceState(null, '', '/habitat');
+  }, [restore]);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(clearToast, 4200);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage, clearToast]);
+
+  const openEventTarget = (event: FieldEvent) => {
+    switch (event.target.kind) {
+      case 'tracker': openTracker(event.target.trackerId); break;
+      case 'predator': openSighting(event.target.sightingId); break;
+      case 'site': useAtlasStore.getState().focusSite(event.target.siteId); break;
+      case 'camera': {
+        const cameraId = event.target.sourceCameraId;
+        const site = sites.find((item) => item.cam.replaceAll(' ', '') === cameraId);
+        if (site) open(site.id);
+        break;
+      }
+      case 'map': close(); clearFocus(); break;
+    }
+  };
+
+  const onWheel = (event: React.WheelEvent) => { if (event.ctrlKey || event.deltaY) changeZoom(event.deltaY < 0 ? .08 : -.08); };
+  const handleAlert = (sightingId: string) => {
+    if (sendRangerAlert(sightingId)) return;
+    clearToast();
+  };
+
+  return <>
+    <div className="map-wrap"><div className="terrain" ref={mapRef}
+      onWheel={onWheel}
+      onPointerDown={(event) => { if ((event.target as HTMLElement).closest('button,a')) return; drag.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }}
+      onPointerMove={(event) => { if (!drag.current) return; const dx = event.clientX - drag.current.x; const dy = event.clientY - drag.current.y; drag.current = { x: event.clientX, y: event.clientY }; move(dx * .09, dy * .09); }}
+      onPointerUp={() => { drag.current = null; }}>
+      <div className="map-world" style={{ transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
+        <Image className="map-art" src="/assets/maps/habitat-day.png" alt="Detailed illustrated schematic Maleo habitat map" fill preload sizes="100vw"/>
+        <svg className="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
+        <span className="zone-tag"><b>ZONE OVERVIEW</b> · SCHEMATIC, NOT GPS</span>
+        {focusedSite && <div className="map-focus-card"><span>FOCUSED SITE RECORD</span><b>{focusedSite.name}</b><button aria-label="Clear site focus" onClick={() => clearFocus()}><X size={14}/></button></div>}
+        <span className="forest-label forest-one"><Trees size={18}/>Jungle Area</span><span className="forest-label forest-two"><Trees size={18}/>Jungle Area</span>
+        {([['Nest Zone A', 34, 19], ['Nest Zone B', 76, 55], ['Nest Zone C', 27, 73]] as const).map(([name, x, y]) => <div key={name} aria-label={name} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><Egg size={23}/><b>{name}</b></div>)}
+        <div className="hatchery" style={{ left: '82%', top: '22%' }}><House size={24}/><b>Hatchery</b></div>
+        {contextCameras.map((camera, index) => <button key={`context-${index + 5}`} className="context-camera" style={{ left: `${camera.x}%`, top: `${camera.y}%` }} aria-label={`Network context camera ${index + 5}`} title={`Network camera ${index + 5}`}><Camera size={17}/></button>)}
+        {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
+        {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
+          <span className="predator-marker-icon"><AlertTriangle aria-hidden="true"/></span><b>Monitor Lizard<small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></b>
+        </button>)}
+        {sites.map((site) => <button key={site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${site.x}%`, top: `${site.y}%` }} onClick={(event) => { event.stopPropagation(); open(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><Camera size={19}/><span>{site.cam}</span></button>)}
+        <div className="compass">N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
+      </div>
+      <AnimatePresence>{selectedSite && <CameraPreview key={selectedSite}/>}</AnimatePresence>
+      <AnimatePresence>{selectedTracker && <motion.div className="tracker-popup-wrap" key={selectedTracker.trackerId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}>
+        <TrackerInfoPopup tracker={selectedTracker} relatedEvent={trackerEvent(selectedTracker.trackerId)} onClose={close}/>
+      </motion.div>}</AnimatePresence>
+      <div className="map-controls"><button title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(.12)}><ZoomIn size={17}/></button><button title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(-.12)}><ZoomOut size={17}/></button><button title="Reset map" aria-label="Reset map view" onClick={reset}><RotateCcw size={16}/></button></div>
+    </div></div>
+
+    <RecentEvents events={historyEvents} onSelect={openEventTarget}/>
+    <PredatorSightingPopup sighting={selectedSighting} alertSent={selectedSighting ? alertSentSightingIds.includes(selectedSighting.sightingId) : false} onClose={close} onSendAlert={handleAlert}/>
+    <AnimatePresence>{toastMessage && <motion.div className="atlas-toast" role="status" aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><ShieldCheck size={17}/>{toastMessage}</motion.div>}</AnimatePresence>
+  </>;
+}
+
+function Atlas() {
+  const focusedTrackerId = useAtlasStore((state) => state.focusedTrackerId);
+  const clearFocus = useAtlasStore((state) => state.clearFocus);
+  return <main className="page"><Header/><section className="intro"><div className="intro-copy"><div className="eyebrow">HABITAT NETWORK</div><h1>Sulawesi Maleo Habitat</h1><p>Monitoring sample of nesting areas, wildlife, and field activity.</p></div>
+    <div className="stats"><article className="stat stat-egg"><Egg/><div><label>Eggs Hatched</label><strong>{networkKpis.hatched}</strong></div><small>↑ 12%</small></article><article className="stat stat-alert"><AlertTriangle/><div><label>Needs Confirmation</label><strong>{networkKpis.review}</strong></div></article><article className="stat stat-cam"><Camera/><div><label>Active Cameras</label><strong>{networkKpis.cameras}</strong></div></article><article className="stat stat-protected"><ShieldCheck/><div><label>Protected Sites</label><strong>{networkKpis.protected}</strong></div></article></div>
+  </section>
+  <Map/>
+  <div className="legend"><b>Legend</b><span><Bird/> Adult Maleo · tracking</span><span><Bird className="legend-chick"/> Maleo chick · Last Seen</span><span className="red"><AlertTriangle/> Monitor lizard</span><span><Egg/> Nest Zone</span><span><Camera/> Camera</span><span className="orange"><House/> Hatchery</span><span><Trees/> Jungle Area</span></div>
+  <footer>MaleoCare <span>·</span> Sample presentation records <span>·</span> Schematic locations only {focusedTrackerId && <button onClick={clearFocus}>Focus {focusedTrackerId} <X size={13}/></button>}</footer><Splash/></main>;
+}
+
+export default function HabitatPage() { return <Atlas/>; }
