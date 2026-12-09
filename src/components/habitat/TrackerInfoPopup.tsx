@@ -21,9 +21,8 @@ export function TrackerInfoPopup({ tracker, relatedEvent, onClose }: { tracker: 
       <p><Radio/><span><small>Position source</small><b>{tracker.lastObservation.source}</b></span></p>
     </div>
     {relatedEvent && <div className="tracker-related-sighting"><b>Related sighting</b><span>{relatedEvent.description}</span><small>{relatedEvent.location} · {relatedEvent.timeLabel} · {relatedEvent.source}</small></div>}
-    <div className="tracker-history"><div><b>Movement history</b><small>{tracker.status === 'active' ? 'Illustrative route replay' : 'Position held at last recorded fix'}</small></div>
+    <div className="tracker-history"><div><b>Movement history</b><small>{tracker.status === 'active' ? '' : 'Position held at last recorded fix'}</small></div>
       {tracker.movementHistory.map((observation) => <p key={observation.observationId}><i/><span><b>{observation.location}</b><small>{observation.observedAt} · {observation.source}</small></span>{tracker.status === 'active' && <ArrowRight aria-hidden="true"/>}</p>)}
     </div>
-    <footer>Sample tracking record · no live GPS hardware connected</footer>
   </section>;
 }

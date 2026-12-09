@@ -48,3 +48,180 @@
   .predator-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:13px;border-radius:19px}.predator-dialog-heading{gap:9px;padding-bottom:10px}.predator-emblem{width:38px;height:38px}.predator-dialog-heading small{font-size:7px;letter-spacing:.8px}.predator-dialog-heading h2{font-size:20px}.predator-dialog-content{grid-template-columns:1fr;gap:9px;padding:11px 0}.predator-image-wrap,.lizard-art{min-height:120px;max-height:150px}.predator-details h3{font-size:18px;margin-bottom:5px}.predator-fact{margin:4px 0;padding:6px 8px}.predator-fact b{font-size:10px}.predator-fact small,.predator-fact time{font-size:8px}.predator-risk{padding:9px 10px;gap:8px}.risk-icon{width:34px;height:34px}.predator-risk small{font-size:8px}.predator-risk b{font-size:10px}.send-alert-button{min-height:44px;margin-top:9px;font-size:13px}
   .atlas-toast{left:10px;right:10px;bottom:10px;max-width:none;font-size:10px}
 }
+
+/* Stage 4: stable labels and laptop-sized habitat layout. */
+.map-wrap{height:clamp(350px,calc(100dvh - 286px),690px);min-height:340px}
+.nest-zone{z-index:1;width:70px;height:56px;min-width:0;flex:none;flex-direction:column;flex-wrap:nowrap;gap:0;border-radius:50%;background:#f7dda76b;padding:0;pointer-events:none}
+.nest-zone>svg{width:15px;height:15px;flex:none}
+.nest-zone b{position:absolute;top:50%;width:max-content;max-width:120px;transform:translateY(-50%);border:1px solid #ead6a7;border-radius:16px;background:#fff9e9eF;color:#5f512f;padding:5px 8px;font-size:9px;box-shadow:0 2px 8px #302b1920}
+.nest-zone[data-label-side="left"] b{right:calc(100% + 7px)}
+.nest-zone[data-label-side="right"] b{left:calc(100% + 7px)}
+.context-camera{z-index:2;width:32px;height:32px}
+.hatchery{z-index:2;gap:3px;padding:5px 7px;border:1px solid #e8d3ac;border-radius:14px;background:#fff8e7eF;box-shadow:0 3px 9px #3b2a1821}
+.hatchery b{font-size:8px}
+.tracker-marker{z-index:5;width:52px;height:58px;align-items:center;justify-content:center;transform:translate(-50%,-50%);overflow:visible}
+.tracker-marker img.tracker-pin-art{width:54px;height:58px;object-fit:contain;flex:none}
+.tracker-label{position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:124px;padding:4px 7px;border:1px solid #ffffffd9;border-radius:12px;background:#153f2beF;color:#fff;text-align:left;box-shadow:0 3px 9px #153f2b44;pointer-events:none}
+.tracker-marker[data-label-side="left"] .tracker-label{left:auto;right:calc(100% + 4px);align-items:flex-end;text-align:right}
+.tracker-label b{position:static;padding:0;border:0;border-radius:0;background:none;color:inherit;font-size:9px;box-shadow:none}
+.tracker-label small{position:static;padding:2px 5px;border:0;border-radius:8px;background:#f7e6bf;color:#785218;font-size:7px;white-space:nowrap}
+.tracker-marker.last-seen .tracker-label{border-color:#eccd8e;background:#815c23f2}
+.tracker-marker.focused .tracker-label{box-shadow:0 0 0 2px #f2cb71,0 3px 9px #153f2b44}
+.predator-marker{z-index:6;gap:7px;max-width:200px}
+.predator-marker-icon{width:36px;height:36px;flex:none}
+.predator-label{position:static;display:flex;flex-direction:column;gap:2px;max-width:148px;padding:5px 8px;border:1px solid #e88b66;border-radius:13px;background:#55251feF;color:#fff;text-align:left;box-shadow:0 2px 7px #3b211b66}
+.predator-label b{padding:0;border:0;background:none;color:inherit;font-size:9px;white-space:nowrap}
+.predator-label small{font-size:7px;line-height:1.2;white-space:nowrap}
+.predator-marker[data-label-side="left"]{flex-direction:row-reverse}
+.site-pin{z-index:7;width:auto;height:auto;min-width:0;min-height:42px;gap:5px;padding:0;border:0;background:transparent;box-shadow:none;transform:translate(-50%,-50%)}
+.site-pin .site-pin-icon{display:grid}
+.site-pin .site-pin-label{display:flex}
+.site-pin:hover,.site-pin.selected{scale:1;box-shadow:none;background:transparent}
+.site-pin-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border:2px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#17633b;color:#fff;box-shadow:0 3px 12px #092c1977;transition:background .16s,box-shadow .16s}
+.site-pin-icon svg{transform:rotate(45deg)}
+.site-pin.selected .site-pin-icon{background:#d89129;box-shadow:0 0 0 4px #f1d38b8a,0 3px 13px #092c1977}
+.site-pin-label{display:flex;flex-direction:column;gap:2px;max-width:105px;padding:5px 8px;border:1px solid #d9e6d5;border-radius:11px;background:#fffdf1f2;color:#1b5434;font-size:8px;font-weight:800;text-align:left;white-space:nowrap;box-shadow:0 2px 8px #12291b28}
+.site-pin-label small{overflow:hidden;color:#53665b;font-size:7px;font-weight:500;text-overflow:ellipsis}
+.site-pin[data-label-side="left"]{flex-direction:row-reverse}
+.site-pin.event-focused .site-pin-icon{box-shadow:0 0 0 5px #f0c169a8,0 3px 13px #092c1977}
+.events{width:clamp(290px,24vw,340px);padding:11px}
+.events-title{gap:8px}.events-title>span{min-width:0}.events-title b{font-size:14px}
+.recent-event-list{gap:5px;padding-top:6px}
+.event-row{display:grid;grid-template-columns:27px minmax(0,1fr) 55px;align-items:start;gap:7px;min-height:0;margin:0;padding:7px 6px;border:1px solid #eee8dc;border-left:3px solid #65a66e;border-radius:11px}
+.event-row.predator{border-left-color:#de7655}.event-row.nest{border-left-color:#daa03d}
+.event-icon{width:27px;height:27px;grid-column:1;grid-row:1;border-radius:9px;background:#edf4e8}
+.event-icon svg{width:16px;height:16px}
+.event-copy{grid-column:2;grid-row:1;min-width:0;gap:3px;overflow-wrap:anywhere;word-break:normal}
+.event-copy b{display:-webkit-box;overflow:hidden;font-size:9px;line-height:1.25;white-space:normal;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.event-copy small{display:-webkit-box;overflow:hidden;font-size:8px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.event-copy .event-location{display:flex;align-items:center;gap:3px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:7px;line-height:1.2}
+.event-row time{grid-column:3;grid-row:1;margin:1px 0 0;color:#64746b;font-size:7px;line-height:1.25;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.event-row:focus-visible,.site-pin:focus-visible,.tracker-marker:focus-visible,.predator-marker:focus-visible{outline:3px solid #f2c76b;outline-offset:3px}
+@media(min-width:1001px){
+  .page{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+  .topbar{height:56px;flex:none;padding:0 clamp(18px,3vw,44px)}
+  .intro{flex:none;grid-template-columns:minmax(300px,.85fr) minmax(0,1.8fr);gap:20px;padding:11px 3.4% 10px}
+  .intro h1{font-size:clamp(26px,2.1vw,34px)}.intro p{font-size:12px;margin-top:4px}
+  .eyebrow{font-size:9px;letter-spacing:3px;margin-bottom:3px}
+  .stats{gap:8px}.stat{height:62px;border-radius:14px;padding:8px 11px;gap:8px}.stat>svg{width:22px;height:22px}
+  .stat label{font-size:9px}.stat strong{font-size:22px}.stat small{font-size:8px}
+  .map-wrap{flex:1 1 auto;height:clamp(350px,calc(100dvh - 286px),690px);min-height:340px;margin:0 1.8%}
+  .terrain{border-radius:22px}.legend{flex:none;height:46px;margin:8px 3.5% 0;padding:0 12px}.legend>b{font-size:12px;padding-right:14px}.legend span{font-size:9px;gap:5px}.legend svg{width:17px;height:17px}
+  .page>footer{flex:none;padding:5px 8px;font-size:8px}
+  .events{right:2.1%;bottom:58px}
+}
+@media(min-width:1001px) and (max-height:820px){
+  .intro{padding-top:8px;padding-bottom:7px}.map-wrap{height:calc(100dvh - 274px);min-height:330px}.legend{height:42px;margin-top:6px}.page>footer{padding:3px 6px}
+}
+@media(max-width:1000px){
+  .map-wrap{height:clamp(390px,60dvh,620px);min-height:370px}
+  .tracker-marker{width:46px;height:50px}.tracker-marker img.tracker-pin-art{width:47px;height:50px}
+  .tracker-label{max-width:100px;padding:4px 6px}.tracker-label b{font-size:8px}.tracker-label small{font-size:6px}
+  .site-pin-icon{width:36px;height:36px}.site-pin-label{max-width:83px;padding:4px 6px;font-size:7px}.site-pin-label small{font-size:6px}
+  .predator-marker-icon{width:32px;height:32px}.predator-label{max-width:120px;padding:4px 6px}.predator-label b{font-size:8px}.predator-label small{font-size:6px}
+  .nest-zone{width:59px;height:46px}.nest-zone b{max-width:96px;padding:4px 6px;font-size:7px}
+}
+@media(max-width:650px){
+  .map-wrap{height:clamp(360px,58dvh,540px);min-height:350px}
+  .events{position:relative;right:auto;bottom:auto;width:auto;margin:10px 12px 0;padding:9px}
+  .events-title{padding-bottom:6px}.events-title b{font-size:13px}.events-title>span i{font-size:18px}
+  .recent-event-list{gap:5px;padding-top:6px}.event-row{grid-template-columns:30px minmax(0,1fr) 58px;gap:7px;padding:8px;min-height:58px}
+  .event-icon{width:29px;height:29px}.event-copy b{font-size:9px;-webkit-line-clamp:2}.event-copy small{font-size:8px}.event-copy .event-location{font-size:7px}.event-row time{font-size:7px}
+  .site-pin-icon{width:31px;height:31px}.site-pin-icon svg{width:14px;height:14px}.site-pin-label{max-width:72px;padding:3px 5px;font-size:6px}.site-pin-label small{font-size:5px}
+  .tracker-marker{width:40px;height:44px}.tracker-marker img.tracker-pin-art{width:42px;height:44px}.tracker-label{max-width:82px;padding:3px 5px}.tracker-label b{font-size:7px}
+  .predator-marker-icon{width:28px;height:28px}.predator-label{max-width:96px}.predator-label b{font-size:7px}
+  .nest-zone{width:50px;height:39px}.nest-zone>svg{width:12px;height:12px}.nest-zone b{max-width:77px;padding:3px 5px;font-size:6px}
+  .legend{gap:7px 4px}
+}
+
+/* Tracker labels belong to the animated marker, not to the map canvas.
+   Specificity here prevents older .tracker-marker b/small rules from detaching them. */
+.tracker-marker .tracker-label {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.tracker-marker[data-label-side="left"] .tracker-label {
+  left: auto;
+  right: calc(100% + 4px);
+}
+.tracker-marker .tracker-label b,
+.tracker-marker .tracker-label small {
+  position: static;
+  left: auto;
+  top: auto;
+  right: auto;
+  transform: none;
+  margin: 0;
+}
+.tracker-marker .tracker-label b {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+.tracker-marker .tracker-label small {
+  padding: 2px 5px;
+  font-size: 7px;
+  border-radius: 8px;
+  background: #f7e6bf;
+  color: #785218;
+}
+/* Keep nearby labels a little further apart around CAM 01 / Nest Zone A. */
+.nest-zone[data-label-side="left"] b { right: calc(100% + 12px); }
+.nest-zone[data-label-side="right"] b { left: calc(100% + 12px); }
+@media (max-width: 650px) {
+  .tracker-marker .tracker-label b { font-size: 7px; }
+  .tracker-marker .tracker-label small { font-size: 6px; }
+  .nest-zone[data-label-side="left"] b { right: calc(100% + 7px); }
+  .nest-zone[data-label-side="right"] b { left: calc(100% + 7px); }
+}
+
+/* Hide Maleo movement trails */
+.map-lines {
+  display: none !important;
+}
+
+/* Compact Hatchery marker */
+.hatchery {
+  display: flex !important;
+  position: absolute;
+  left: 66% !important;
+  top: 46% !important;
+  transform: translate(-50%, -50%);
+
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+
+  padding: 5px 9px;
+  border-radius: 20px;
+
+  background: rgba(255, 249, 231, 0.94);
+  border: 1px solid #e8d3ac;
+  box-shadow: 0 2px 8px rgba(42, 35, 20, 0.15);
+
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.hatchery svg {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  background: transparent;
+  fill: none;
+  color: #b77936;
+}
+
+.hatchery b {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0;
+  background: transparent;
+  color: #61451f;
+}

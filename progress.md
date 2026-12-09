@@ -212,3 +212,11 @@ A feature may be checked **Done** only when all are true:
 - **Assets retained:** No legacy assets were deleted. Existing camera stills and map artwork remain in place.
 - **Visual review:** Inspected the desktop map and predator popup against the approved reference images. The map remains the main visual focus; the modal retains the cream/green styling, unique sighting information, restrained warning accents, and single primary alert action.
 - **Scope:** Stopped after Stage 3 as requested; no Stage 4 or Stage 5 work was started.
+
+### 2026-12-08 — Stage 4 responsive refinement and camera detail redesign
+- **Completed:** Reworked the shared four-camera detail view to match the approved MaleoCare composition: dominant camera scene, compact review cards, sample environmental metrics and trend, and a case-specific timeline. CAM 03 remains pending until a decision action is selected. CAM 04 now places its post-hatch timeline beside Predator Watch, with each sighting opening its existing matching observation record.
+- **Completed:** Refined the homepage map layout and marker labels, including a legacy CSS display conflict that hid camera marker contents. Camera pins are now visible and clickable. Nest, camera, Maleo, and predator labels use adjacent placements and layered markers. Recent Events uses a constrained grid for icon, wrapped event copy, and its own timestamp area.
+- **Verified:** `npm run test:e2e` passed 9/9 browser tests. Coverage includes all four camera previews and details, day/night scenes, camera pan, event routing/history, independent tracker movement and stationary Last Seen behavior, predator alerts, marker visibility at laptop sizes, CAM 04 side-by-side panels, and mobile map preview/detail navigation.
+- **Verified:** `npm test` passed 2/2 tests; `npm run typecheck` passed; `npm run build` passed and generated the habitat and shared camera detail routes. `npm run lint` completed with no errors and one existing warning in `postcss.config.mjs`.
+- **Visual review:** Captured homepage views at 1366×768, 1440×900, and 1920×1080; Recent Events at 1440×900; all four camera detail pages at 1440×900; CAM 04 two-column views at all three laptop sizes; and mobile homepage/CAM 04 views. Files are in `artifacts/screenshots/stage4/`.
+- **Scope:** Stage 4 only. No Stage 5 work was started, and no assets were deleted.

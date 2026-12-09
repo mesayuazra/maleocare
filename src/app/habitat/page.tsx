@@ -13,7 +13,29 @@ import { maleoTrackers, predatorSightings, seedEvents, type FieldEvent, type Mal
 import { networkKpis } from '@/data/network';
 import { selectEvents, useAtlasStore } from '@/store/useAtlasStore';
 
-const contextCameras = [{ x: 13, y: 58 }, { x: 25, y: 88 }, { x: 47, y: 15 }, { x: 73, y: 46 }, { x: 86, y: 69 }, { x: 62, y: 83 }];
+// Original map image coordinate system: public/assets/maps/habitat-day.png (1672 x 941).
+// Camera positions here are VISUAL marker anchors; they do not alter camera IDs or case records.
+const MAP_ART_WIDTH = 1672;
+const MAP_ART_HEIGHT = 941;
+const nestZones = [
+  { name: 'Nest Zone A', x: 46, y: 26, side: 'left' },  // Upper sandy nesting clearing
+  { name: 'Nest Zone B', x: 76, y: 53, side: 'left' }, // Eastern sandy nesting clearing
+  { name: 'Nest Zone C', x: 33, y: 75, side: 'left' },  // Lower-left sandy nesting clearing
+] as const;
+const cameraMapPositions: Record<SiteId, { x: number; y: number }> = {
+  'site-01': { x: 53, y: 22 }, // At the edge of Nest Zone A, without covering its egg symbol
+  'site-02': { x: 61, y: 38 }, // Above the hatchery buildings, away from ML-002
+  'site-03': { x: 39, y: 68 }, // At the edge of Nest Zone C, without covering its egg symbol
+  'site-04': { x: 69, y: 67 }, // Post-hatch forest corridor
+};
+// Background-only camera pins are placed on land rather than the river or sea.
+const contextCameras = [
+  { x: 15, y: 42 }, { x: 24, y: 85 }, { x: 56, y: 14 },
+  { x: 88, y: 40 }, { x: 87, y: 62 }, { x: 62, y: 82 },
+];
+const cameraLabelSide: Record<SiteId, 'left' | 'right'> = { 'site-01': 'right', 'site-02': 'right', 'site-03': 'right', 'site-04': 'left' };
+const trackerLabelSide: Record<string, 'left' | 'right'> = { 'ML-001': 'right', 'ML-002': 'left', 'ML-003': 'left' };
+const predatorLabelSide: Record<string, 'left' | 'right'> = { 'LIZ-OBS-001': 'right', 'LIZ-OBS-002': 'left' };
 const trackerEvent = (trackerId: string) => seedEvents.find((event) => event.target.kind === 'tracker' && event.target.trackerId === trackerId);
 
 function Splash() {
@@ -84,20 +106,21 @@ function TrackerMarker({ tracker, selected, focused, reducedMotion, onClick }: {
   const loopX = tracker.movementLoop.map((point) => `${point.x}%`);
   const loopY = tracker.movementLoop.map((point) => `${point.y}%`);
 
-  return <motion.button type="button" data-tracker-id={tracker.trackerId} data-status={tracker.status} className={`tracker-marker ${tracker.lifeStage} ${isLastSeen ? 'last-seen' : 'active'} ${selected || focused ? 'focused' : ''}`}
+  return <motion.button type="button" data-tracker-id={tracker.trackerId} data-status={tracker.status} data-label-side={trackerLabelSide[tracker.trackerId]} className={`tracker-marker ${tracker.lifeStage} ${isLastSeen ? 'last-seen' : 'active'} ${selected || focused ? 'focused' : ''}`}
     style={{ left: `${tracker.x}%`, top: `${tracker.y}%`, '--tracker-color': tracker.color } as React.CSSProperties}
     animate={!reducedMotion && tracker.status === 'active' ? { left: loopX, top: loopY } : { left: `${tracker.x}%`, top: `${tracker.y}%` }}
     transition={tracker.status === 'active' && !reducedMotion ? { duration: tracker.durationSeconds, repeat: Infinity, ease: 'linear' } : { duration: 0 }}
     onClick={(event) => { event.stopPropagation(); onClick(); }}
     aria-label={`Open ${tracker.trackerId}, ${tracker.lifeStage === 'chick' ? 'Maleo chick' : 'adult Maleo'}, ${isLastSeen ? 'Last Seen' : 'active tracking'}`}>
-    <Image src={image} alt="" width={74} height={78} sizes="74px" draggable={false}/>
-    <b>{tracker.trackerId}</b>{isLastSeen && <small>Last Seen</small>}
+    <Image className="tracker-pin-art" src={image} alt="" width={58} height={62} sizes="58px" draggable={false}/>
+    <span className="tracker-label"><b>{tracker.trackerId}</b>{isLastSeen && <small>Last Seen</small>}</span>
   </motion.button>;
 }
 
 function Map() {
   const mapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const [terrainSize, setTerrainSize] = useState({ width: 0, height: 0 });
   const zoom = useAtlasStore((state) => state.zoom);
   const pan = useAtlasStore((state) => state.pan);
   const selectedSite = useAtlasStore((state) => state.selectedSite);
@@ -124,6 +147,37 @@ function Map() {
   const selectedTracker = maleoTrackers.find((item) => item.trackerId === selectedTrackerId);
   const selectedSighting = predatorSightings.find((item) => item.sightingId === selectedSightingId) ?? null;
   const focusedSite = sites.find((site) => site.id === focusedSiteId);
+
+  // The map photo uses object-fit: cover. Put markers and trails in a matching
+  // image-sized overlay so percentages refer to the artwork, not the cropped viewport.
+  useEffect(() => {
+    const terrain = mapRef.current;
+    if (!terrain) return;
+    const measure = () => {
+      const { width, height } = terrain.getBoundingClientRect();
+      setTerrainSize((prev) => prev.width === width && prev.height === height
+        ? prev : { width, height });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(terrain);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  const artScale = terrainSize.width && terrainSize.height
+    ? Math.max(terrainSize.width / MAP_ART_WIDTH, terrainSize.height / MAP_ART_HEIGHT)
+    : 1;
+  const artWidth = MAP_ART_WIDTH * artScale;
+  const artHeight = MAP_ART_HEIGHT * artScale;
+  const mapMarkersStyle: React.CSSProperties = terrainSize.width && terrainSize.height
+    ? {
+        position: 'absolute',
+        left: (terrainSize.width - artWidth) / 2,
+        top: (terrainSize.height - artHeight) / 2,
+        width: artWidth,
+        height: artHeight,
+      }
+    : { position: 'absolute', inset: 0 };
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -176,19 +230,21 @@ function Map() {
       onPointerUp={() => { drag.current = null; }}>
       <div className="map-world" style={{ transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` }}>
         <Image className="map-art" src="/assets/maps/habitat-day.png" alt="Detailed illustrated schematic Maleo habitat map" fill preload sizes="100vw"/>
-        <svg className="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
-        <span className="zone-tag"><b>ZONE OVERVIEW</b> · SCHEMATIC, NOT GPS</span>
+        <span className="zone-tag"><b>ZONE OVERVIEW</b></span>
+        <div className="map-markers-layer" style={mapMarkersStyle}>
+          <svg className="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
         {focusedSite && <div className="map-focus-card"><span>FOCUSED SITE RECORD</span><b>{focusedSite.name}</b><button aria-label="Clear site focus" onClick={() => clearFocus()}><X size={14}/></button></div>}
         <span className="forest-label forest-one"><Trees size={18}/>Jungle Area</span><span className="forest-label forest-two"><Trees size={18}/>Jungle Area</span>
-        {([['Nest Zone A', 34, 19], ['Nest Zone B', 76, 55], ['Nest Zone C', 27, 73]] as const).map(([name, x, y]) => <div key={name} aria-label={name} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><Egg size={23}/><b>{name}</b></div>)}
-        <div className="hatchery" style={{ left: '82%', top: '22%' }}><House size={24}/><b>Hatchery</b></div>
+        {nestZones.map(({ name, x, y, side }) => <div key={name} aria-label={name} data-label-side={side} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><Egg size={16}/><b>{name}</b></div>)}
+        <div className="hatchery" style={{ left: '55%', top: '47%' }}><House size={24}/><b>Hatchery</b></div>
         {contextCameras.map((camera, index) => <button key={`context-${index + 5}`} className="context-camera" style={{ left: `${camera.x}%`, top: `${camera.y}%` }} aria-label={`Network context camera ${index + 5}`} title={`Network camera ${index + 5}`}><Camera size={17}/></button>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
-        {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
-          <span className="predator-marker-icon"><AlertTriangle aria-hidden="true"/></span><b>Monitor Lizard<small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></b>
+        {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
+          <span className="predator-marker-icon"><AlertTriangle aria-hidden="true"/></span><span className="predator-label"><b>Monitor Lizard</b><small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></span>
         </button>)}
-        {sites.map((site) => <button key={site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${site.x}%`, top: `${site.y}%` }} onClick={(event) => { event.stopPropagation(); open(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><Camera size={19}/><span>{site.cam}</span></button>)}
+        {sites.map((site) => <button key={site.id} data-label-side={cameraLabelSide[site.id]} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); open(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><Camera size={17}/></span><span className="site-pin-label">{site.cam} <small>{site.name}</small></span></button>)}
+        </div>
         <div className="compass">N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
       </div>
       <AnimatePresence>{selectedSite && <CameraPreview key={selectedSite}/>}</AnimatePresence>
@@ -211,8 +267,8 @@ function Atlas() {
     <div className="stats"><article className="stat stat-egg"><Egg/><div><label>Eggs Hatched</label><strong>{networkKpis.hatched}</strong></div><small>↑ 12%</small></article><article className="stat stat-alert"><AlertTriangle/><div><label>Needs Confirmation</label><strong>{networkKpis.review}</strong></div></article><article className="stat stat-cam"><Camera/><div><label>Active Cameras</label><strong>{networkKpis.cameras}</strong></div></article><article className="stat stat-protected"><ShieldCheck/><div><label>Protected Sites</label><strong>{networkKpis.protected}</strong></div></article></div>
   </section>
   <Map/>
-  <div className="legend"><b>Legend</b><span><Bird/> Adult Maleo · tracking</span><span><Bird className="legend-chick"/> Maleo chick · Last Seen</span><span className="red"><AlertTriangle/> Monitor lizard</span><span><Egg/> Nest Zone</span><span><Camera/> Camera</span><span className="orange"><House/> Hatchery</span><span><Trees/> Jungle Area</span></div>
-  <footer>MaleoCare <span>·</span> Sample presentation records <span>·</span> Schematic locations only {focusedTrackerId && <button onClick={clearFocus}>Focus {focusedTrackerId} <X size={13}/></button>}</footer><Splash/></main>;
+  <div className="legend"><b>Legend</b><span><Bird/> Maleo · tracking</span><span className="red"><AlertTriangle/> Monitor lizard</span><span><Egg/> Nest Zone</span><span><Camera/> Camera</span><span className="orange"><House/> Hatchery</span><span><Trees/> Jungle Area</span></div>
+  <Splash/></main>;
 }
 
 export default function HabitatPage() { return <Atlas/>; }

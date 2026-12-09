@@ -102,7 +102,6 @@ export function RecentEvents({ events, onSelect }: { events: FieldEvent[]; onSel
             </button>)}
             {filtered.length === 0 && <p className="events-empty">No events in this category.</p>}
           </div>
-          <footer className="events-dialog-footer">Local presentation records · select an event to focus its associated map record</footer>
         </motion.section>
       </motion.div>}
     </AnimatePresence>

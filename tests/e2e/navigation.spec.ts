@@ -32,7 +32,7 @@ test('map preview opens the matching dedicated site and returns to map', async (
     await expect(page.getByRole('heading', { name: `${site.cam} — ${site.name}` })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Night (IR)' })).toHaveClass(/chosen/);
     await expect(page.locator('.detail-feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-night\\.webp`));
-    await expect(page.getByText(/Illustrative sample scene/)).toBeVisible();
+    await expect(page.locator('.sample-note')).toContainText('Illustrative supplied still');
     const nightTransform = await page.locator('.detail-feed img').getAttribute('style');
     await page.getByRole('button', { name: 'Day' }).click();
     await expect(page.locator('.detail-feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-day\\.webp`));

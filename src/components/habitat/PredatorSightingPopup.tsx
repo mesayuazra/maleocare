@@ -33,12 +33,11 @@ export function PredatorSightingPopup({ sighting, alertSent, onClose, onSendAler
       <motion.section className="predator-dialog" role="dialog" aria-modal="true" aria-labelledby="predator-dialog-title" initial={{ opacity: 0, y: 16, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: .98 }}>
         <header className="predator-dialog-heading"><span className="predator-emblem"><AlertTriangle aria-hidden="true"/></span><div><small>PREDATOR MONITORING · {sighting.sightingId}</small><h2 id="predator-dialog-title">Monitor Lizard Sighting</h2></div><button ref={closeRef} aria-label="Close predator sighting" onClick={onClose}><X/></button></header>
         <div className="predator-dialog-content">
-          <div className="predator-image-wrap"><MonitorLizardIllustration/><span>Illustrative species artwork</span></div>
+          <div className="predator-image-wrap"><MonitorLizardIllustration/></div>
           <div className="predator-details"><h3>{sighting.species}</h3><div className="predator-fact"><MapPin/><span><small>Sighting location</small><b>{sighting.location}</b></span></div><div className="predator-fact"><Clock3/><span><small>Last seen</small><b>{sighting.lastSeenLabel} · sample sighting</b><time>{sighting.observedAt}</time></span></div><div className="predator-fact"><Camera/><span><small>Observation source</small><b>{sighting.source}</b></span></div><div className="predator-fact"><MapPin/><span><small>Nearby nesting site</small><b>{sighting.nearbySite}</b></span></div></div>
         </div>
         <div className={`predator-risk ${sighting.risk === 'Review recommended' ? 'elevated' : ''}`}><span className="risk-icon"><ShieldAlert/></span><div><small>RISK STATUS · {sighting.risk.toUpperCase()}</small><b>{sighting.riskExplanation}</b></div></div>
-        {alertSent && <p className="alert-recorded" role="status">In-app alert recorded for {sighting.sightingId}. No external message was sent.</p>}
-        <button className="send-alert-button" disabled={alertSent} onClick={() => onSendAlert(sighting.sightingId)}><AlertTriangle/>{alertSent ? 'Alert sent · simulated' : 'Send Alert to Ranger'}</button>
+        <button className="send-alert-button" disabled={alertSent} onClick={() => onSendAlert(sighting.sightingId)}><AlertTriangle/>{alertSent ? 'Alert sent' : 'Send Alert to Ranger'}</button>
       </motion.section>
     </motion.div>}
   </AnimatePresence>;

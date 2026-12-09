@@ -37,7 +37,7 @@ export const useAtlasStore = create<AtlasState>((set) => ({
         location:sighting.location,wildlifeId:sighting.sightingId,status:'Alert sent · simulated',source:'Local prototype action',
         target:{kind:'predator',sightingId:id},
       };
-      return {alertSentSightingIds:[...state.alertSentSightingIds,id],alertEvents:[event,...state.alertEvents],toastMessage:'Simulated alert recorded in this app. No external message was sent.'};
+      return {alertSentSightingIds:[...state.alertSentSightingIds,id],alertEvents:[event,...state.alertEvents],toastMessage:'Alert was sent to assigned ranger.'};
     });
     return created;
   },

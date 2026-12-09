@@ -70,11 +70,11 @@ export const maleoTrackers: MaleoTracker[] = [
     x: 37, y: 40, color: '#73c56d', durationSeconds: 13,
     movementLoop: [{ x: 37, y: 40 }, { x: 40, y: 37 }, { x: 44, y: 39 }, { x: 42, y: 43 }, { x: 37, y: 40 }],
     trailPath: 'M 18 52 C 24 46 30 48 36 43 S 43 39 48 36',
-    lastObservation: { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
+    lastObservation: { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: '' },
     movementHistory: [
-      { observationId: 'fix-ml001-01', location: 'Upper forest', observedAt: '07:42 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
-      { observationId: 'fix-ml001-02', location: 'Western forest corridor', observedAt: '07:56 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
-      { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
+      { observationId: 'fix-ml001-01', location: 'Upper forest', observedAt: '07:42 · 6 Dec 2026', source: '' },
+      { observationId: 'fix-ml001-02', location: 'Western forest corridor', observedAt: '07:56 · 6 Dec 2026', source: '' },
+      { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: '' },
     ],
   },
   {
@@ -82,17 +82,26 @@ export const maleoTrackers: MaleoTracker[] = [
     x: 72, y: 45, color: '#56bfc6', durationSeconds: 17,
     movementLoop: [{ x: 72, y: 45 }, { x: 75, y: 42 }, { x: 78, y: 44 }, { x: 76, y: 48 }, { x: 72, y: 45 }],
     trailPath: 'M 54 58 C 60 52 66 54 71 49 S 78 45 84 42',
-    lastObservation: { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
+    lastObservation: { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: '' },
     movementHistory: [
-      { observationId: 'fix-ml002-01', location: 'River edge', observedAt: '07:44 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
-      { observationId: 'fix-ml002-02', location: 'East forest corridor', observedAt: '07:58 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
-      { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: 'Illustrative telemetry fixes' },
+      { observationId: 'fix-ml002-01', location: 'River edge', observedAt: '07:44 · 6 Dec 2026', source: '' },
+      { observationId: 'fix-ml002-02', location: 'East forest corridor', observedAt: '07:58 · 6 Dec 2026', source: '' },
+      { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: '' },
     ],
   },
   {
-    trackerId: 'ML-003', lifeStage: 'chick', status: 'last-seen', location: 'Post-hatch corridor',
-    x: 55, y: 70, color: '#d69a37', durationSeconds: 0, movementLoop: [],
-    trailPath: 'M 42 79 C 46 75 50 77 55 70',
+    trackerId: 'ML-003', lifeStage: 'chick', status: 'active', location: 'Post-hatch corridor',
+    x: 55, y: 70, color: '#d69a37', durationSeconds: 22,
+    movementLoop: [
+      { x: 55, y: 70 },
+      { x: 56, y: 68 },
+      { x: 59, y: 67 },
+      { x: 61, y: 69 },
+      { x: 60, y: 72 },
+      { x: 57, y: 73 },
+      { x: 55, y: 70 },
+    ],
+    trailPath: 'M 55 70 C 56 68 59 67 61 69 C 62 71 60 73 57 73 C 55 73 54 71 55 70',
     lastObservation: { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
     movementHistory: [
       { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
@@ -137,12 +146,12 @@ export const seedEvents: FieldEvent[] = [
     target: { kind: 'site', siteId: 'site-03' },
   },
   {
-    eventId: 'EV-MALEO-001', category: 'maleo', title: 'Maleo movement detected', description: 'Illustrative tracking fixes recorded along the western corridor.',
+    eventId: 'EV-MALEO-001', category: 'maleo', title: 'Maleo movement detected', description: 'Tracking fixes recorded along the western corridor.',
     occurredAt: at('21:41'), timeLabel: '1 hr ago', location: 'Western forest corridor', wildlifeId: 'ML-001',
-    status: 'Active sample track', source: 'Illustrative telemetry fixes', target: { kind: 'tracker', trackerId: 'ML-001' },
+    status: 'Active sample track', source: '', target: { kind: 'tracker', trackerId: 'ML-001' },
   },
   {
-    eventId: 'EV-SYSTEM-HATCHERY', category: 'system', title: 'Hatchery status updated', description: 'Incubation record · Day 34 (illustrative timeline).',
+    eventId: 'EV-SYSTEM-HATCHERY', category: 'system', title: 'Hatchery status updated', description: 'Incubation record · Day 34.',
     occurredAt: at('20:41'), timeLabel: '2 hr ago', location: 'Hatchery Zone', status: 'Protected', source: 'Hatchery fixture',
     target: { kind: 'site', siteId: 'site-02' },
   },
@@ -152,9 +161,9 @@ export const seedEvents: FieldEvent[] = [
     source: 'Camera observation', sourceCameraId: 'CAM01', target: { kind: 'camera', sourceCameraId: 'CAM01' },
   },
   {
-    eventId: 'EV-MALEO-003', category: 'maleo', title: 'Last sighting recorded', description: 'ML-003 remains at its last recorded location.',
+    eventId: 'EV-MALEO-003', category: 'maleo', title: 'Chick tracking simulation', description: 'ML-003 follows a simulated movement route in the post-hatch corridor.',
     occurredAt: at('18:35'), timeLabel: '4 hr ago', location: 'Post-hatch corridor', wildlifeId: 'ML-003',
-    status: 'Last Seen', source: 'Camera sighting · CAM 04', sourceCameraId: 'CAM04', target: { kind: 'tracker', trackerId: 'ML-003' },
+    status: 'Active sample track', source: 'Camera sighting · CAM 04', sourceCameraId: 'CAM04', target: { kind: 'tracker', trackerId: 'ML-003' },
   },
   {
     eventId: 'EV-NEST-CAM03', category: 'nest', title: 'Egg verification recorded', description: 'Ranger confirmed a buried egg; specialist decision is pending.',
@@ -168,7 +177,7 @@ export const seedEvents: FieldEvent[] = [
   },
   {
     eventId: 'EV-NEST-HATCHERY', category: 'nest', title: 'Protected egg status checked', description: 'Buried hatchery egg remains in incubation monitoring.',
-    occurredAt: at('15:35'), timeLabel: '7 hr ago', location: 'Hatchery Zone', status: 'Incubating · illustrative timeline',
+    occurredAt: at('15:35'), timeLabel: '7 hr ago', location: 'Hatchery Zone', status: 'Incubating ·',
     source: 'Hatchery fixture', target: { kind: 'site', siteId: 'site-02' },
   },
   {
