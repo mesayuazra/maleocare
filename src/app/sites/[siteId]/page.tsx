@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { predatorSightings } from '@/data/field-records';
 import { sites } from '@/data/cases';
+import { NestAScene } from '@/components/habitat/NestAScene';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import './site.css';
@@ -119,10 +120,12 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
   const alertSentSightingIds = useAtlasStore((state) => state.alertSentSightingIds);
   const sendRangerAlert = useAtlasStore((state) => state.sendRangerAlert);
   const [decision, setDecision] = useState<'in-situ' | 'hatchery' | null>(null);
+  const [fromNestA, setFromNestA] = useState(false);
   const view = site ? views[site.id] ?? { night: false, pan: 0 } : { night: false, pan: 0 };
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
+    setFromNestA(query.get('from') === 'nest-a');
     if (query.get('restore') === '1') {
       try {
         const saved = sessionStorage.getItem('maleocare-map-state');
@@ -144,20 +147,21 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
   const selectedSighting = predatorSightings.find((sighting) => sighting.sightingId === selectedSightingId) ?? null;
   const pageStatus = decision ? (decision === 'in-situ' ? 'In-situ protection recorded' : 'Hatchery review requested') : is03 ? 'Pending decision' : site.status;
   const summary = is01 ? 'Maleo activity observed · no egg found' : is02 ? 'Protected hatchery · incubation monitoring' : is03 ? 'Verified nest · specialist decision pending' : 'Hatch confirmed · post-hatch monitoring';
+  const backHref = fromNestA ? '/habitat?restore=1' : `/habitat?restore=1&selected=${site.id}`;
 
   return <main className="detail-page">
     <header className="detail-header">
-      <Link className="detail-brand" href={`/habitat?restore=1&selected=${site.id}`} aria-label="MaleoCare habitat map"><span><Bird aria-hidden="true"/></span><b>MaleoCare</b><i/><small>Habitat Monitoring &amp; Conservation Network</small></Link>
+      <Link className="detail-brand" href={backHref} aria-label="MaleoCare habitat map"><span><Bird aria-hidden="true"/></span><b>MaleoCare</b><i/><small>Habitat Monitoring &amp; Conservation Network</small></Link>
       <strong>by <b>Absolute Cinema</b></strong>
     </header>
     <div className="detail-main">
-      <Link className="back-link" href={`/habitat?restore=1&selected=${site.id}`}><ArrowLeft size={17}/> Back to Habitat Map</Link>
+      <Link className="back-link" href={backHref}><ArrowLeft size={17}/> Back to Habitat Map</Link>
 
       <section className="detail-heading">
         <div className="detail-title"><div className="detail-eyebrow">SITE DETAIL</div><h1>{site.cam} <span>—</span> {site.name}</h1><p>{summary}</p></div>
         <div className="detail-stats" aria-label="Camera and case status">
           <div className="summary-card site-summary"><MapPin/><small>SITE</small><b>{site.name}</b></div>
-          <div className="summary-card camera-summary"><Camera/><small>CAMERA</small><b>{site.cam} · sample stills</b></div>
+          <div className="summary-card camera-summary"><Camera/><small>CAMERA</small><b>{site.cam} · {is01 ? 'animated sample' : 'sample stills'}</b></div>
           <div className="summary-card egg-summary"><Egg/><small>{is04 ? 'CHICK STATUS' : 'CASE STATUS'}</small><b>{is01 ? 'No egg found' : is02 ? 'Day 34 · incubation' : is03 ? 'Egg verified' : 'Hatched · Day 93'}</b></div>
           <div className={`summary-card review-summary ${is03 && !decision ? 'pending' : ''}`}><ShieldCheck/><small>REVIEW STATUS</small><b>{pageStatus}</b></div>
         </div>
@@ -165,8 +169,12 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
 
       <section className="detail-grid" aria-label="Camera and review panels">
         <div className={`detail-feed ${view.night ? 'ir' : ''}`}>
-          <Image src={view.night ? site.nightScene : site.scene} alt={`${site.cam} ${view.night ? 'night infrared' : 'day'} sample camera view`} fill preload sizes="(max-width: 900px) 100vw, 62vw" style={{ objectFit: 'cover', transform: `scale(1.06) translateX(${view.pan * 2}%)`, transition: 'transform .45s ease' }}/>
-          <div className="feed-stamp"><span className="sample-dot"/><b>SAMPLE STILL</b><span>{site.cam} · {site.name}</span></div>
+          {is01 ? (
+            <NestAScene mode="camera" night={view.night} pan={view.pan}/>
+          ) : (
+            <Image src={view.night ? site.nightScene : site.scene} alt={`${site.cam} ${view.night ? 'night infrared' : 'day'} sample camera view`} fill preload sizes="(max-width: 900px) 100vw, 62vw" style={{ objectFit: 'cover', transform: `scale(1.06) translateX(${view.pan * 2}%)`, transition: 'transform .45s ease' }}/>
+          )}
+          <div className="feed-stamp"><span className="sample-dot"/><b>{is01 ? 'ANIMATED SAMPLE' : 'SAMPLE STILL'}</b><span>{site.cam} · {site.name}</span></div>
           <div className="detail-toggle" role="group" aria-label="Camera lighting mode">
             <button aria-pressed={!view.night} className={!view.night ? 'chosen' : ''} onClick={() => setView(site.id, { night: false })}><Sun/>Day</button>
             <button aria-pressed={view.night} className={view.night ? 'chosen' : ''} onClick={() => setView(site.id, { night: true })}><Moon/>Night (IR)</button>

@@ -2,9 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Bird, Camera, Egg, House, Moon, RotateCcw, ShieldCheck, Sun, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Bird, Camera, Egg, House, MapPin, Moon, RotateCcw, ShieldCheck, Sun, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { NestZoneALocalized } from '@/components/habitat/NestZoneALocalized';
+import { NestAScene } from '@/components/habitat/NestAScene';
 import { RecentEvents } from '@/components/habitat/RecentEvents';
 import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
@@ -23,9 +26,9 @@ const nestZones = [
   { name: 'Nest Zone C', x: 33, y: 75, side: 'left' },  // Lower-left sandy nesting clearing
 ] as const;
 const cameraMapPositions: Record<SiteId, { x: number; y: number }> = {
-  'site-01': { x: 53, y: 22 }, // At the edge of Nest Zone A, without covering its egg symbol
+  'site-01': { x: 53, y: 22 }, // At the edge of Nest Zone A, without covering its nesting clearing
   'site-02': { x: 61, y: 38 }, // Above the hatchery buildings, away from ML-002
-  'site-03': { x: 39, y: 68 }, // At the edge of Nest Zone C, without covering its egg symbol
+  'site-03': { x: 39, y: 68 }, // At the edge of Nest Zone C, without covering its nesting clearing
   'site-04': { x: 69, y: 67 }, // Post-hatch forest corridor
 };
 // Background-only camera pins are placed on land rather than the river or sea.
@@ -84,8 +87,12 @@ function CameraPreview() {
   return <motion.aside className="preview" role="dialog" aria-label={`${site.cam} camera preview`} initial={{ opacity: 0, y: 14, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}>
     <div className="preview-heading"><div><Camera size={19}/><b>{site.cam} — {site.name}</b></div><button className="icon-button" aria-label="Close preview" onClick={close}><X size={20}/></button></div>
     <div className={`feed ${night ? 'night' : ''}`}>
-      <Image src={night ? site.nightScene : site.scene} alt={`${site.cam} ${night ? 'night infrared' : 'day'} sample camera still`} fill sizes="400px" style={{ objectFit: 'cover', transform: `scale(1.22) translateX(${pan * 7}%)`, transition: 'transform .5s ease' }}/>
-      <span className="feed-live"><i/> SAMPLE STILL</span>
+      {site.id === 'site-01' ? (
+        <NestAScene mode="camera" night={night} pan={pan}/>
+      ) : (
+        <Image src={night ? site.nightScene : site.scene} alt={`${site.cam} ${night ? 'night infrared' : 'day'} sample camera still`} fill sizes="400px" style={{ objectFit: 'cover', transform: `scale(1.22) translateX(${pan * 7}%)`, transition: 'transform .5s ease' }}/>
+      )}
+      <span className="feed-live"><i/> {site.id === 'site-01' ? 'ANIMATED SAMPLE' : 'SAMPLE STILL'}</span>
       <button className="feed-arrow prev" aria-label="Pan camera left" onClick={() => setView(site.id, { pan: Math.max(-2, pan - 1) })}><ArrowLeft/></button>
       <button className="feed-arrow next" aria-label="Pan camera right" onClick={() => setView(site.id, { pan: Math.min(2, pan + 1) })}><ArrowRight/></button>
       <div className="feed-mode"><button aria-pressed={!night} className={!night ? 'active' : ''} onClick={() => setView(site.id, { night: false })}><Sun size={15}/> Day</button><button aria-pressed={night} className={night ? 'active' : ''} onClick={() => setView(site.id, { night: true })}><Moon size={15}/> Night (IR)</button></div>
@@ -118,9 +125,11 @@ function TrackerMarker({ tracker, selected, focused, reducedMotion, onClick }: {
 }
 
 function Map() {
+  const router = useRouter();
   const mapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [terrainSize, setTerrainSize] = useState({ width: 0, height: 0 });
+  const [localizedZone, setLocalizedZone] = useState<'nest-a' | null>(null);
   const zoom = useAtlasStore((state) => state.zoom);
   const pan = useAtlasStore((state) => state.pan);
   const selectedSite = useAtlasStore((state) => state.selectedSite);
@@ -222,6 +231,22 @@ function Map() {
     clearToast();
   };
 
+  // Localized habitat camera goes directly to CAM 01 Full Details (no intermediate preview).
+  const openNestACameraDetails = () => {
+    try {
+      const state = useAtlasStore.getState();
+      sessionStorage.setItem('maleocare-map-state', JSON.stringify({
+        selectedSite: null,
+        zoom: state.zoom,
+        pan: state.pan,
+        cameraViews: state.cameraViews,
+        focusedTrackerId: state.focusedTrackerId,
+      }));
+    } catch { /* Session storage can be disabled in the browser. */ }
+    setLocalizedZone(null);
+    router.push('/sites/site-01?restore=1&from=nest-a&viewNight=0&viewPan=0');
+  };
+
   return <>
     <div className="map-wrap"><div className="terrain" ref={mapRef}
       onWheel={onWheel}
@@ -236,7 +261,18 @@ function Map() {
             {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
         {focusedSite && <div className="map-focus-card"><span>FOCUSED SITE RECORD</span><b>{focusedSite.name}</b><button aria-label="Clear site focus" onClick={() => clearFocus()}><X size={14}/></button></div>}
         <span className="forest-label forest-one"><Trees size={18}/>Jungle Area</span><span className="forest-label forest-two"><Trees size={18}/>Jungle Area</span>
-        {nestZones.map(({ name, x, y, side }) => <div key={name} aria-label={name} data-label-side={side} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><Egg size={16}/><b>{name}</b></div>)}
+        {nestZones.map(({ name, x, y, side }) => name === 'Nest Zone A' ? (
+          <div key={name}>
+            <button type="button" className="nest-area-hotspot" style={{ left: `${x}%`, top: `${y}%` }}
+              aria-label="Explore the whole Nest Zone A sandy nesting area" title="Explore Nest Zone A"
+              onClick={(event) => { event.stopPropagation(); close(); setLocalizedZone('nest-a'); }}/>
+            <div aria-label={name} data-label-side={side} className="nest-zone nest-zone-a" style={{ left: `${x}%`, top: `${y}%` }}>
+              <b>{name}</b>
+            </div>
+          </div>
+        ) : (
+          <div key={name} aria-label={name} data-label-side={side} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><b>{name}</b></div>
+        ))}
         <div className="hatchery" style={{ left: '55%', top: '47%' }}><House size={24}/><b>Hatchery</b></div>
         {contextCameras.map((camera, index) => <button key={`context-${index + 5}`} className="context-camera" style={{ left: `${camera.x}%`, top: `${camera.y}%` }} aria-label={`Network context camera ${index + 5}`} title={`Network camera ${index + 5}`}><Camera size={17}/></button>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
@@ -254,6 +290,11 @@ function Map() {
       <div className="map-controls"><button title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(.12)}><ZoomIn size={17}/></button><button title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(-.12)}><ZoomOut size={17}/></button><button title="Reset map" aria-label="Reset map view" onClick={reset}><RotateCcw size={16}/></button></div>
     </div></div>
 
+    <AnimatePresence>
+      {localizedZone === 'nest-a' && (
+        <NestZoneALocalized key="localized-nest-a" onClose={() => setLocalizedZone(null)} onOpenCamera={openNestACameraDetails}/>
+      )}
+    </AnimatePresence>
     <RecentEvents events={historyEvents} onSelect={openEventTarget}/>
     <PredatorSightingPopup sighting={selectedSighting} alertSent={selectedSighting ? alertSentSightingIds.includes(selectedSighting.sightingId) : false} onClose={close} onSendAlert={handleAlert}/>
     <AnimatePresence>{toastMessage && <motion.div className="atlas-toast" role="status" aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><ShieldCheck size={17}/>{toastMessage}</motion.div>}</AnimatePresence>
@@ -267,7 +308,7 @@ function Atlas() {
     <div className="stats"><article className="stat stat-egg"><Egg/><div><label>Eggs Hatched</label><strong>{networkKpis.hatched}</strong></div><small>↑ 12%</small></article><article className="stat stat-alert"><AlertTriangle/><div><label>Needs Confirmation</label><strong>{networkKpis.review}</strong></div></article><article className="stat stat-cam"><Camera/><div><label>Active Cameras</label><strong>{networkKpis.cameras}</strong></div></article><article className="stat stat-protected"><ShieldCheck/><div><label>Protected Sites</label><strong>{networkKpis.protected}</strong></div></article></div>
   </section>
   <Map/>
-  <div className="legend"><b>Legend</b><span><Bird/> Maleo · tracking</span><span className="red"><AlertTriangle/> Monitor lizard</span><span><Egg/> Nest Zone</span><span><Camera/> Camera</span><span className="orange"><House/> Hatchery</span><span><Trees/> Jungle Area</span></div>
+  <div className="legend"><b>Legend</b><span><Bird/> Maleo · tracking</span><span className="red"><AlertTriangle/> Monitor lizard</span><span><MapPin/> Nest Zone</span><span><Camera/> Camera</span><span className="orange"><House/> Hatchery</span><span><Trees/> Jungle Area</span></div>
   <Splash/></main>;
 }
 

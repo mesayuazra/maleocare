@@ -233,3 +233,61 @@
   .timeline-head h2 { font-size:17px; }.timeline-head p { font-size:9px; }
   .milestone b { font-size:10px; }.milestone small { font-size:8px; }
 }
+
+
+/* Nest Zone A: reuse the same animated illustrated habitat scene in CAM 01 Full Details.
+   Only CAM 01 changes; CAM 02–04 keep their existing still images. */
+.detail-feed > .nest-a-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+}
+.detail-feed .nest-a-scene-world {
+  width: 100%;
+  height: 100%;
+  transform-origin: 45% 50%;
+}
+.detail-feed .nest-a-camera-stamp {
+  bottom: 10px;
+  left: 12px;
+  font-size: 9px;
+  z-index: 2;
+}
+/* Keep the camera stamp and light controls clearly above the moving scene. */
+.detail-feed .feed-stamp { z-index: 4; }
+.detail-feed .detail-toggle, .detail-feed .detail-arrow { z-index: 5; }
+@media (max-width: 650px) {
+  .detail-feed .nest-a-camera-stamp { font-size: 7px; bottom: 7px; left: 7px; }
+}
+
+
+/* Final balance: distribute available camera-column height across all four cards.
+   Unlike max-content rows, auto tracks with align-content: stretch share
+   leftover space, rather than leaving a large gap after Environmental Monitoring. */
+@media (min-width: 701px) {
+  .review-stack {
+    grid-template-rows: repeat(4, auto);
+    align-content: stretch;
+    align-self: stretch;
+  }
+
+  .review-stack > .ai-card,
+  .review-stack > .ranger-card,
+  .review-stack > .specialist-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .review-stack > .environment-card {
+    height: auto;
+    min-height: 0;
+    justify-content: center;
+  }
+}

@@ -225,3 +225,442 @@
   background: transparent;
   color: #61451f;
 }
+
+/* ===== Nest Zone A: immersive, illustrated localized habitat (animation branch) ===== */
+.nest-zone-entry {
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 8;
+  transition: box-shadow .2s ease, background-color .2s ease;
+}
+.nest-zone-entry:hover, .nest-zone-entry:focus-visible {
+  box-shadow: 0 0 0 7px #f3d68b66, 0 0 22px #e8b34a88;
+  background-color: #f6d78bba;
+  outline: none;
+}
+.nest-zone-entry > b { pointer-events: none; }
+
+.nest-a-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #071f16c9;
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+.nest-a-panel {
+  width: min(1280px, calc(100vw - 30px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(10px, 1.2vw, 16px);
+  border: 1px solid #d7e3cf;
+  border-radius: 22px;
+  background: #fffdf7;
+  color: #183e2c;
+  box-shadow: 0 26px 75px #06170f77;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nest-a-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 0 2px;
+  flex: none;
+}
+.nest-a-header-copy { min-width: 0; }
+.nest-a-eyebrow { margin: 0 0 2px; font-size: 9px; letter-spacing: 2.2px; font-weight: 800; color: #7b944d; }
+.nest-a-header h2 { font: 700 clamp(20px, 2.1vw, 29px) Georgia, serif; color: #133f2b; margin: 0; }
+.nest-a-header p:not(.nest-a-eyebrow) { color: #65746a; margin: 5px 0 0; font-size: 11px; }
+.nest-a-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: #edf3e6;
+  border: 1px solid #dce7d5;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.nest-a-close:hover { background: #dfead5; }
+.nest-a-scene {
+  position: relative;
+  flex: none;
+  width: min(100%, calc(177.77dvh - 343px));
+  aspect-ratio: 1672 / 941;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #648557;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px #fff7, 0 6px 18px #294a2a26;
+}
+.nest-a-background { object-fit: cover; object-position: center; z-index: 0; user-select: none; pointer-events: none; }
+.nest-a-sunlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 19% 15%, #fff9ba42 0, transparent 38%), linear-gradient(115deg, transparent 10%, #fff6bd0d 35%, transparent 59%);
+  mix-blend-mode: screen;
+  animation: nest-a-light 10s ease-in-out infinite alternate;
+}
+.nest-a-forest-shadow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-radial-gradient(ellipse at 78% -12%, transparent 0 26px, #1c482614 45px 54px, transparent 67px 135px);
+  opacity: .35;
+  animation: nest-a-shadow 12s ease-in-out infinite alternate;
+}
+.nest-a-bird { position: absolute; z-index: 3; aspect-ratio: 1; pointer-events: none; transform-origin: center bottom; }
+.nest-a-bird img { position: absolute; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+.nest-a-bird-shadow {
+  position: absolute;
+  z-index: -1;
+  left: 10%;
+  right: 10%;
+  bottom: 3%;
+  height: 11%;
+  border-radius: 50%;
+  background: #1b211744;
+  filter: blur(8px);
+}
+.nest-a-bird-digger {
+  left: 27%;
+  bottom: 4.5%;
+  width: 23%;
+  animation: nest-a-dig-bob 5.4s ease-in-out infinite;
+}
+.nest-a-dig-pose { animation: nest-a-dig-pose 5.4s linear infinite; }
+.nest-a-idle-pose { animation: nest-a-idle-pose 5.4s linear infinite; }
+.nest-a-bird-walker {
+  left: 60%;
+  bottom: 24%;
+  width: 18%;
+  animation: nest-a-walk 13s ease-in-out infinite;
+}
+.nest-a-bird-walker > img { animation: nest-a-walk-bob .6s ease-in-out infinite alternate; }
+.nest-a-forest-leaf {
+  position: absolute;
+  z-index: 5;
+  width: 3.3%;
+  aspect-ratio: .46;
+  border-radius: 95% 4% 95% 4%;
+  background: #386b30a0;
+  filter: blur(1px);
+  pointer-events: none;
+  transform-origin: top center;
+  animation: nest-a-leaf-sway 5s ease-in-out infinite alternate;
+}
+.nest-a-forest-leaf-one { left: 2%; top: -1%; transform: rotate(27deg); }
+.nest-a-forest-leaf-two { left: 6%; top: 0%; width: 2.4%; background: #83a54b8c; animation-delay: -2.4s; }
+.nest-a-camera-hotspot {
+  position: absolute;
+  z-index: 10;
+  left: 79%;
+  top: 15%;
+  width: 18%;
+  min-width: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  padding: 0;
+  text-shadow: 0 1px 3px #153523d0;
+}
+.nest-a-camera-ring {
+  flex: none;
+  width: clamp(27px, 3vw, 37px);
+  height: clamp(27px, 3vw, 37px);
+  border: 2px solid #edfcda;
+  border-radius: 50%;
+  background: #1c6442d9;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 5px #9de69d66, 0 0 16px #9de69da8;
+  animation: nest-a-camera-pulse 3s ease-in-out infinite;
+}
+.nest-a-camera-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: #123b29de;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-align: left;
+}
+.nest-a-camera-caption small { font-size: 8px; font-weight: 500; color: #dbeacf; }
+.nest-a-camera-hotspot:hover .nest-a-camera-ring,
+.nest-a-camera-hotspot:focus-visible .nest-a-camera-ring { background: #e5a33c; box-shadow: 0 0 0 7px #f2d88999; }
+.nest-a-detection {
+  position: absolute;
+  z-index: 8;
+  left: 27%;
+  bottom: 10%;
+  width: 23%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.nest-a-detection-target {
+  display: block;
+  position: absolute;
+  inset: 2% 0 0;
+  border: 2px dashed #c4fd72;
+  border-radius: 50%;
+  box-shadow: 0 0 20px #a6eb6499, inset 0 0 16px #a6eb6466;
+  animation: nest-a-camera-pulse 2.2s ease-in-out infinite;
+}
+.nest-a-detection-caption {
+  position: absolute;
+  top: -19px;
+  left: 2%;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 13px;
+  font-size: 9px;
+  font-weight: 700;
+  background: #163b28e8;
+  color: #ddf5ae;
+}
+.nest-a-scene-stamp {
+  position: absolute;
+  z-index: 8;
+  bottom: 9px;
+  left: 10px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #112c20c7;
+  color: #fff5df;
+  font-size: 9px;
+}
+.nest-a-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex: none;
+}
+.nest-a-case-summary { min-width: 0; display: flex; align-items: center; gap: 8px; }
+.nest-a-case-summary > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nest-a-case-summary b { font-size: 11px; color: #153f2b; }
+.nest-a-case-summary small { font-size: 9px; color: #667569; }
+.nest-a-case-icon { flex: none; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: #fff0d6; color: #a5741e; }
+.nest-a-case-icon.verified { background: #e8f3df; color: #257543; }
+.nest-a-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.nest-a-actions > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 7px 12px; border-radius: 20px; font-size: 10px; font-weight: 750; }
+.nest-a-observe { border: 1px solid #dbdfc6; background: #f6f5e9; color: #305840; }
+.nest-a-observe.is-active { border-color: #b0d991; background: #e5f2d7; }
+.nest-a-open-camera { border: 1px solid #174d31; background: #19583a; color: white; }
+.nest-a-open-camera:hover { background: #25754a; }
+.nest-a-back-link { width: max-content; padding: 2px 0; border: 0; background: transparent; color: #4f7460; font-size: 10px; display: flex; align-items: center; gap: 5px; }
+.nest-a-back-link:hover { color: #183d2c; text-decoration: underline; }
+
+@keyframes nest-a-light { from { opacity: .44; transform: translateX(-1%); } to { opacity: .83; transform: translateX(1%); } }
+@keyframes nest-a-shadow { from { transform: translateX(-1%); opacity: .2; } to { transform: translateX(2%); opacity: .4; } }
+@keyframes nest-a-leaf-sway { from { rotate: -7deg; } to { rotate: 9deg; } }
+@keyframes nest-a-camera-pulse { 0%,100% { opacity: .85; } 50% { opacity: 1; } }
+@keyframes nest-a-dig-bob { 0%,8%,70%,100% { translate: 0 0; } 16%,38%,57% { translate: 0 1.2%; } 26%,47% { translate: 0 -1.3%; } }
+@keyframes nest-a-dig-pose { 0%,67% { opacity: 1; } 73%,94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes nest-a-idle-pose { 0%,67% { opacity: 0; } 73%,94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nest-a-walk { 0%,10% { transform: translateX(0) scaleX(1); } 38%,45% { transform: translateX(24%) scaleX(1); } 46% { transform: translateX(24%) scaleX(-1); } 80%,88% { transform: translateX(0) scaleX(-1); } 89%,100% { transform: translateX(0) scaleX(1); } }
+@keyframes nest-a-walk-bob { from { transform: translateY(0); } to { transform: translateY(-1.2%); } }
+
+@media (max-width: 700px) {
+  .nest-a-backdrop { padding: 6px; }
+  .nest-a-panel { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); padding: 9px; border-radius: 15px; gap: 8px; }
+  .nest-a-eyebrow { font-size: 8px; letter-spacing: 1px; }
+  .nest-a-header h2 { font-size: 19px; }
+  .nest-a-header p:not(.nest-a-eyebrow) { font-size: 10px; }
+  .nest-a-scene { width: 100%; }
+  .nest-a-camera-hotspot { left: 81%; top: 16%; width: 15%; min-width: auto; }
+  .nest-a-camera-ring { width: 29px; height: 29px; }
+  .nest-a-camera-caption { display: none; }
+  .nest-a-detection-caption { left: -12%; font-size: 7px; padding: 3px 4px; top: -17px; }
+  .nest-a-scene-stamp { font-size: 7px; padding: 3px 5px; left: 5px; bottom: 5px; }
+  .nest-a-case-summary b { font-size: 10px; }
+  .nest-a-case-summary small { font-size: 8px; }
+  .nest-a-actions { width: 100%; }
+  .nest-a-actions > button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nest-a-sunlight, .nest-a-forest-shadow, .nest-a-forest-leaf, .nest-a-camera-ring,
+  .nest-a-bird-digger, .nest-a-dig-pose, .nest-a-idle-pose, .nest-a-bird-walker,
+  .nest-a-bird-walker > img, .nest-a-detection-target { animation: none !important; }
+  .nest-a-idle-pose { opacity: 0 !important; }
+}
+
+/* ============================================================
+   Nest Zone A v2: whole-area hover glow and minimal habitat view
+   ============================================================ */
+.nest-area-hotspot {
+  position: absolute;
+  z-index: 3;
+  left: 46%; top: 26%;
+  width: 19%;
+  height: 23%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  cursor: zoom-in;
+  isolation: isolate;
+}
+.nest-area-hotspot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #ffe49a;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #ffeeb225 0%, #ffe5a04a 55%, #f0c97120 72%, transparent 82%);
+  box-shadow: inset 0 0 25px #f4d77a55, 0 0 38px #e8bc54a8;
+  opacity: 0;
+  transition: opacity .23s ease;
+  pointer-events: none;
+}
+.nest-area-hotspot:hover::before,
+.nest-area-hotspot:focus-visible::before { opacity: 1; }
+.nest-area-hotspot:focus-visible { outline: 2px solid #ffe49a; outline-offset: 4px; }
+.nest-zone-a { pointer-events: none; }
+
+.nest-explore-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #061a12db;
+  backdrop-filter: blur(7px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+}
+.nest-explore-panel {
+  position: relative;
+  width: min(96vw, 165dvh, 1600px);
+  aspect-ratio: 1672 / 941;
+  max-height: calc(100dvh - 24px);
+  border: 2px solid #e6efcd;
+  border-radius: 21px;
+  overflow: hidden;
+  box-shadow: 0 28px 90px #04190cbf;
+  isolation: isolate;
+}
+.nest-explore-panel .nest-a-scene {
+  width: 100%; height: 100%; aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.nest-explore-back {
+  position: absolute;
+  z-index: 20;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid #eff8ddaa;
+  border-radius: 25px;
+  background: #143e2ee8;
+  color: #fff8e4;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 3px 13px #071f1677;
+}
+.nest-explore-back:hover { background: #286f42; }
+.nest-explore-panel .nest-a-camera-hotspot {
+  left: 82%; top: 21%; min-width: auto;
+  justify-content: flex-start;
+  width: auto;
+}
+.nest-explore-panel .nest-a-camera-caption { padding: 6px 9px; }
+
+/* Shared bird-and-environment animation, reused for CAM 01 preview. */
+.nest-a-scene-world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: center center;
+  transition: transform .45s ease;
+}
+.feed .nest-a-scene {
+  width: 100%; height: 100%; aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.feed .nest-a-scene-world { transform-origin: 45% 50%; }
+.feed.night .nest-a-scene-world,
+.nest-a-scene-ir .nest-a-scene-world {
+  filter: grayscale(1) sepia(.85) hue-rotate(65deg) saturate(3.7) brightness(.83) contrast(1.25);
+}
+.nest-a-camera-stamp {
+  position: absolute;
+  z-index: 6;
+  left: 8px;
+  bottom: 7px;
+  color: #e5efd7;
+  background: #0b281ebf;
+  border-radius: 7px;
+  font-size: 7px;
+  padding: 3px 5px;
+  letter-spacing: .2px;
+  pointer-events: none;
+}
+@media(max-width:650px) {
+  .nest-area-hotspot { width: 22%; height: 25%; }
+  .nest-explore-back { left: 9px; top: 9px; padding: 7px 9px; font-size: 10px; }
+  .nest-explore-panel .nest-a-camera-caption { display: none; }
+  .nest-explore-panel .nest-a-camera-ring { width: 30px; height: 30px; }
+  .nest-a-camera-stamp { font-size: 6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nest-area-hotspot::before, .nest-a-scene-world { transition: none; }
+}
+
+/* Remove permanent Nest Zone circles */
+.nest-zone {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Prevent ghosting: switch instantly between digging and idle sprites.
+   Keep the original 5.4s animation cycle and body bobbing. */
+.nest-a-dig-pose,
+.nest-a-idle-pose {
+  transition: none !important;
+}
+
+@keyframes nest-a-dig-pose {
+  0%, 69.99% { opacity: 1; }
+  70%, 93.99% { opacity: 0; }
+  94%, 100% { opacity: 1; }
+}
+
+@keyframes nest-a-idle-pose {
+  0%, 69.99% { opacity: 0; }
+  70%, 93.99% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+
