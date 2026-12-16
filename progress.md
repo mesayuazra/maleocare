@@ -2,7 +2,7 @@
 
 **Team Absolute Cinema | FIRST LEGO League 2027 | 11 December 2026**
 
-The latest completed milestone is **Nest Zone A**, including its localized habitat animation and CAM 01 Full Details integration. The HD-2D experiment is planned. The [product specification](assets/project-spec.md) and [technical plan](assets/tech-stack.md) describe broader goals. Earlier test reports and planning entries are available in the Git history of this file.
+The latest milestone in the main application is **Nest Zone A**, including its localized habitat animation and CAM 01 Full Details integration. The isolated HD-2D environment foundation is available for Phase 1 review. The [product specification](assets/project-spec.md) and [technical plan](assets/tech-stack.md) describe broader goals. Earlier test reports and planning entries are available in the Git history of this file.
 
 ## Current implementation
 
@@ -15,7 +15,7 @@ The latest completed milestone is **Nest Zone A**, including its localized habit
 | CAM 02–04 and detail layout | Implemented, source-verified | Day and Night use matching stills. The shared layout shows AI observations, ranger verification, specialist review, sample Environmental Monitoring readings and trends, and case-specific timelines. CAM 04 pairs its post-hatch timeline with Predator Watch. |
 | CAM 03 specialist scenario | Partial | Protect In Situ and Review Hatchery update the on-page status and last timeline milestone. The decision is page-local. Durable records, rationale, authorization and KPI synchronization remain unimplemented. |
 | Nest Zone C localized habitat | **Unimplemented** | Zone C appears as a map label and CAM 03 case location. Source and assets contain only the Zone A localized scene. |
-| HD-2D Nest Zone A | Planned | The existing scene uses 2D images and CSS. The optional experiment will use actual 3D geometry. |
+| HD-2D Nest Zone A | Phase 1 implemented | The isolated environment preview at `/prototype/nest-a-3d` uses Three.js geometry for terrain, river, trees, foliage, roots, stones and leaf litter. It has a fixed camera, ambient motion and an illustrated WebGL fallback. |
 
 ## Architecture and assets
 
@@ -27,14 +27,15 @@ The latest completed milestone is **Nest Zone A**, including its localized habit
 ## Verification and known limits
 
 - `npm run typecheck` passed. `npm test` passed both unit tests with a future Vite config-loader compatibility warning.
-- Browser interactions, current layout, reduced motion and the production build were not rerun for this handoff. Previous Stage 4 browser reports predate the Zone A animation. The current Playwright navigation test expects CAM 01 WebP stills and needs updated assertions. Dedicated coverage for the Zone A hotspot flow is pending.
+- Phase 1 passed the production build and lint for the new source files. Headless Edge verified the preview at 1440×900 and 390×844, canopy and river motion, stillness with reduced motion, the illustrated fallback with WebGL disabled or lost, and navigation from the original habitat map through the Zone A close-up to CAM 01 Full Details. [Desktop screenshot](artifacts/screenshots/nest-a-3d-phase-1.png)
+- The full browser regression suite was outside this focused check. The existing Playwright camera navigation test still expects CAM 01 WebP stills. The prototype uses about 319,000 triangles and two 128×128 procedural textures. Integrated-GPU performance remains unmeasured.
 - Camera media, sensor readings, tracking and alerts are samples. CAM 01 Night (IR) is a CSS treatment of the shared illustration. Pan is a framed scene or image offset. Alerts are in memory, and the network KPIs come from separate seeded records. CAM 02 shows incubation monitoring without an interactive anomaly-to-resolution workflow.
 
 ## Next priorities
 
-1. Review the [handoff](CODEX_HANDOFF.md) and use the current Zone A scene as the reference and fallback.
-2. Establish a browser baseline for both routes into CAM 01, return-state behavior, reduced motion, and laptop and narrow-screen framing.
-3. After review, test an opt-in, client-only HD-2D scene inside Zone A. Profile it on an ordinary laptop before considering further integration.
+1. Review the isolated Phase 1 preview and compare its framing, palette and habitat details with the current Zone A illustration.
+2. Profile loading and frame times on an ordinary laptop with an integrated GPU. Use the results to set the geometry and texture budget.
+3. After visual review, plan sprite placement, ground contact and digging pauses for Phase 2. Keep this work on the preview route while evaluating the scene.
 
 ## Git checkpoints
 

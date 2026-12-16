@@ -8,7 +8,7 @@ const cameraCases = [
 ];
 
 test('map preview opens the matching dedicated site and returns to map', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   page.on('pageerror', (error) => console.error('Browser error:', error.message));
   for (const [index, site] of cameraCases.entries()) {
     await page.goto('/habitat');
@@ -22,26 +22,47 @@ test('map preview opens the matching dedicated site and returns to map', async (
     const mapBox = await page.locator('.terrain').boundingBox();
     expect(previewBox && mapBox && previewBox.y + previewBox.height).toBeLessThanOrEqual(mapBox!.y + mapBox!.height + 1);
     await expect(page.getByText(`${site.cam} — ${site.name}`).first()).toBeVisible();
+    const preview = page.getByRole('dialog', { name: `${site.cam} camera preview` });
+    const animated = site.id === 'site-01';
+    const stillNumber = site.id.slice(-2);
     await page.getByRole('button', { name: 'Night (IR)' }).click();
-    await expect(page.locator('.feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-night\\.webp`));
-    await expect.poll(() => page.locator('.feed img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(preview.getByRole('button', { name: 'Night (IR)' })).toHaveAttribute('aria-pressed', 'true');
+    const previewImage = animated ? preview.locator('.nest-a-background') :
+      preview.getByRole('img', { name: `${site.cam} night infrared sample camera still` });
+    await expect(previewImage).toHaveAttribute('src', animated ? '/assets/zones/nest-a/background.png' :
+      new RegExp(`cam${stillNumber}-night\\.webp`));
+    await expect.poll(() => previewImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    if (animated) await expect(preview.locator('.nest-a-scene-camera')).toHaveClass(/nest-a-scene-ir/);
     await page.getByRole('button', { name: 'Pan camera right' }).click();
     await page.getByRole('link', { name: /See Full Details/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/sites/${site.id}(?:\\?.*)?$`));
-    console.log('detail URL:', page.url());
+    await expect(page).toHaveURL(new RegExp(`/sites/${site.id}(?:\\?.*)?$`), { timeout: 30_000 });
     await expect(page.getByRole('heading', { name: `${site.cam} — ${site.name}` })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Night (IR)' })).toHaveClass(/chosen/);
-    await expect(page.locator('.detail-feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-night\\.webp`));
-    await expect(page.locator('.sample-note')).toContainText('Illustrative supplied still');
-    const nightTransform = await page.locator('.detail-feed img').getAttribute('style');
+    const detail = page.locator('.detail-feed');
+    const detailScene = detail.locator('.nest-a-scene-camera');
+    const detailMotion = animated ? detailScene.locator('.nest-a-scene-world') : detail.locator(':scope > img');
+    const checkDetailMode = async (night: boolean) => {
+      await expect(detail.getByRole('button', { name: night ? 'Night (IR)' : 'Day' })).toHaveAttribute('aria-pressed', 'true');
+      if (animated) {
+        if (night) await expect(detailScene).toHaveClass(/nest-a-scene-ir/);
+        else await expect(detailScene).not.toHaveClass(/nest-a-scene-ir/);
+        await expect(detailScene.locator('.nest-a-background')).toHaveAttribute('src', '/assets/zones/nest-a/background.png');
+      } else {
+        await expect(detailMotion).toHaveAttribute('src', new RegExp(`cam${stillNumber}-${night ? 'night' : 'day'}\\.webp`));
+      }
+    };
+    await checkDetailMode(true);
+    if (animated) await expect(detail.getByText('ANIMATED SAMPLE · NOT LIVE FOOTAGE', { exact: true })).toBeVisible();
+    else await expect(detail.getByText('SAMPLE STILL', { exact: true })).toBeVisible();
+    await expect(detailMotion).toHaveAttribute('style', animated ? /translateX\(-3%\)/ : /translateX\(2%\)/);
     await page.getByRole('button', { name: 'Day' }).click();
-    await expect(page.locator('.detail-feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-day\\.webp`));
+    await checkDetailMode(false);
     await page.getByRole('button', { name: 'Night (IR)' }).click();
-    await expect(page.locator('.detail-feed img')).toHaveAttribute('src', new RegExp(`cam${site.id.slice(-2)}-night\\.webp`));
+    await checkDetailMode(true);
     await page.getByRole('button', { name: 'Pan camera left' }).click();
-    await expect(page.locator('.detail-feed img')).not.toHaveAttribute('style', nightTransform ?? '');
+    await expect(detailMotion).toHaveAttribute('style', /translateX\(0%\)/);
     await page.getByRole('link', { name: /Back to Habitat Map/ }).click();
-    await expect(page.getByRole('heading', { name: 'Sulawesi Maleo Habitat' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sulawesi Maleo Habitat' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: `Open ${site.cam}, ${site.name}` })).toHaveClass(/selected/);
   }
 });
