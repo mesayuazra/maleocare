@@ -5,11 +5,11 @@ import {
 
 const TAU = Math.PI * 2;
 const UP = new Vector3(0, 1, 0);
-const sand = new Color('#e8d8bf');
+const sand = new Color('#f6e5cc');
 const forestSoil = new Color('#686145');
 const wetSoil = new Color('#665746');
 const bark = new Color('#d6cbbc');
-const moss = new Color('#8b9451');
+const moss = new Color('#a5bd53');
 const white = new Color(0xffffff);
 const leafColors = ['#405d2b', '#50752f', '#778c37', '#305b40', '#779946'].map((hue) => new Color(hue));
 
@@ -45,7 +45,8 @@ function terrainHeight(x: number, z: number) {
     - 0.17 * Math.exp(-((x - 0.50) ** 2 + (z - 2.35) ** 2) * 8);
   const sandRelief = clearing(x, z) * (Math.sin(x * 8 + z * 5) + Math.sin(x * 3 - z * 12)) * 0.018;
   const bank = smooth(-0.35, 0.84, edge);
-  return -0.80 + bank * (0.84 + relief * (1 - clearing(x, z) * 0.65) + mound + sandRelief)
+  const shoal = (1 - bank) * (0.08 + 0.065 * Math.sin(z * 2.1 + x) + 0.04 * Math.cos(x * 4 - z));
+  return -0.80 + shoal + bank * (0.84 + relief * (1 - clearing(x, z) * 0.65) + mound + sandRelief)
     + 0.16 * Math.sin(z * 0.38 - x * 0.3) * bank;
 }
 
@@ -92,10 +93,12 @@ class Surface {
   }
 }
 
-function makeTerrain(random: () => number) {
+type Contact = [x: number, z: number, radius: number];
+
+function makeTerrain(random: () => number, contacts: Contact[]) {
   const terrain = new Surface();
-  const columns = 150;
-  const rows = 168;
+  const columns = 216;
+  const rows = 224;
   const color = new Color();
   for (let row = 0; row <= rows; row++) {
     for (let column = 0; column <= columns; column++) {
@@ -103,16 +106,35 @@ function makeTerrain(random: () => number) {
       const z = -36 + row * 54 / rows;
       const bank = Math.abs(x - riverCenter(z)) - riverWidth(z);
       const patches = Math.sin(x * 1.7 + Math.cos(z * 0.9) * 2) * Math.sin(z * 1.8 - x * 0.7);
+      // Broken pools of light under the canopy, independent of the animated sun.
+      const gap = Math.sin(3.6 * x + z + patches) * Math.cos(z * 4.1 - x * 1.8)
+        + Math.sin(z * 6 + x * 4) * 0.38;
+      const light = smooth(0.18, 1.15, gap) * (0.48 - clearing(x, z) * 0.25);
       color.copy(forestSoil)
         .lerp(sand, clearing(x, z) * (0.93 + patches * 0.07))
         .lerp(wetSoil, 1 - smooth(-0.2, 1.18 + 0.27 * patches, bank))
-        .multiplyScalar(0.90 + random() * 0.15 + patches * 0.14);
+        .multiplyScalar(0.86 + random() * 0.12 + patches * 0.12 + light);
       const height = terrainHeight(x, z) + (random() - 0.5) * 0.025;
       const index = terrain.vertex(new Vector3(x, height, z), color);
       if (column > 0 && row > 0) terrain.quad(index - columns - 2, index - 1, index, index - columns - 1);
     }
   }
 
+  // Bake soft contact shading only into nearby ground vertices. No extra render pass.
+  for (const [x, z, radius] of contacts) {
+    const first = Math.max(0, Math.floor((x - radius + 26) * columns / 52));
+    const last = Math.min(columns, Math.ceil((x + radius + 26) * columns / 52));
+    const top = Math.max(0, Math.floor((z - radius + 36) * rows / 54));
+    const bottom = Math.min(rows, Math.ceil((z + radius + 36) * rows / 54));
+    for (let row = top; row <= bottom; row++) {
+      for (let column = first; column <= last; column++) {
+        const i = (row * (columns + 1) + column) * 3;
+        const d = Math.hypot(terrain.positions[i] - x, terrain.positions[i + 2] - z);
+        const shade = 0.58 + 0.42 * smooth(0, radius, d);
+        for (let c = 0; c < 3; c++) terrain.colors[i + c] *= shade;
+      }
+    }
+  }
   const geometry = terrain.geometry();
   const uv = [];
   for (let i = 0; i < terrain.positions.length; i += 3) {
@@ -124,7 +146,8 @@ function makeTerrain(random: () => number) {
 
 // Tapered, curved rings keep the trunks, branches and exposed roots volumetric.
 function addWood(surface: Surface, points: Vector3[], radii: number[], shade: number, phase: number, tint = bark) {
-  const sides = radii[0] > 0.24 ? 18 : 9;
+  const distant = points[0].z < -12 || points[0].x < -15;
+  const sides = radii[0] > 0.24 ? (distant ? 10 : 18) : (distant ? 6 : 9);
   const stride = sides + 1;
   const origin = surface.positions.length / 3;
   const tangent = new Vector3();
@@ -136,7 +159,7 @@ function addWood(surface: Surface, points: Vector3[], radii: number[], shade: nu
     ? new Vector3(1, 0, 0) : UP;
   let distance = 0;
   const path = new CatmullRomCurve3(points);
-  const segments = (points.length - 1) * (radii[0] > 0.24 ? 3 : 2);
+  const segments = (points.length - 1) * (distant ? 1 : radii[0] > 0.24 ? 3 : 2);
   const previous = new Vector3();
   const center = new Vector3();
   for (let ring = 0; ring <= segments; ring++) {
@@ -155,13 +178,18 @@ function addWood(surface: Surface, points: Vector3[], radii: number[], shade: nu
       const angle = (side % sides) * TAU / sides;
       const ridge = Math.sin(angle * 5 + phase + distance * 0.53) * 0.12
         + Math.sin(angle * 3 - distance * 0.71) * 0.09;
-      const radius = taper * (1 + ridge);
+      const flute = radii[0] > 0.6 ? Math.cos(angle * 6 + phase) * 0.17 * (1 - smooth(0, 3, distance)) : 0;
+      const radius = taper * (1 + ridge + flute);
       point.copy(center).addScaledVector(axis, Math.cos(angle) * radius).addScaledVector(second, Math.sin(angle) * radius);
       color.copy(tint)
-        .lerp(moss, tint === bark ? (0.5 + 0.5 * Math.sin(angle * 3 + distance * 2 + phase)) * (1 - smooth(0.3, 2.2, distance)) * 0.73 : 0)
+        .lerp(moss, tint === bark ? (0.64 + 0.34 * Math.sin(angle * 3 + distance * 3 + phase)) * (1 - smooth(0.1, 1.9, point.y)) : 0)
         .multiplyScalar(shade * (0.90 + ridge));
+      if (tint === bark && point.y < 1.5) {
+        color.g *= 1 + (1 - smooth(0.2, 1.5, point.y)) * (0.65 + 0.42 * Math.sin(phase + angle * 4));
+      }
       const index = surface.vertex(point, color);
-      surface.uv.push(side / sides + phase, distance / Math.max(0.55, Math.PI * 2 * radii[0]) + phase);
+      surface.uv.push(side / sides * (radii[0] > 0.7 ? 2 : 1) + phase,
+        distance / Math.min(2.4, Math.max(0.55, TAU * radii[0])) + phase);
       if (ring > 0 && side > 0) {
         surface.quad(index - stride - 1, index - stride, index, index - 1);
       }
@@ -225,7 +253,7 @@ function addTree(wood: Surface, crown: Surface, x: number, z: number, height: nu
   const base = new Vector3(x, ground - 0.18, z);
   const leanX = (random() - 0.5) * 3.1 + (form === 2 ? 1.6 : 0);
   const leanZ = (random() - 0.5) * 2.9;
-  const radius = height * (0.036 + random() * 0.016);
+  const radius = height * (0.036 + random() * 0.016) * ([1.48, 1.22, 1.06, 1.52, 1.26][index] ?? 1);
   const shade = 0.74 + random() * 0.58;
   const path = [base];
   for (let ring = 1; ring <= 8; ring++) {
@@ -234,6 +262,13 @@ function addTree(wood: Surface, crown: Surface, x: number, z: number, height: nu
       ground + height * t, z + leanZ * t + Math.sin(t * 6 + index) * 0.65 * t));
   }
   addWood(wood, path, [1.92, 0.99, 0.88, 0.79, 0.69, 0.56, 0.43, 0.28, 0.04].map((value) => value * radius), shade, index);
+  if (index === 1 || index === 3 || index === 6) {
+    const side = index === 1 ? -1 : 1;
+    addWood(wood, [path[1], path[2].clone().add(new Vector3(side * 0.88, 0, 0.2)),
+      path[4].clone().add(new Vector3(side * 1.48, 0, -0.5)),
+      path[6].clone().add(new Vector3(side * 2.7, 0, 0.6))],
+    [radius * 0.78, radius * 0.56, radius * 0.38, 0.025], shade, index + 0.7);
+  }
   for (let root = 0; root < 5; root++) {
     const angle = root * TAU / 5 + random() * 0.83;
     const distance = radius * (2.8 + random() * 3.6);
@@ -241,10 +276,16 @@ function addTree(wood: Surface, crown: Surface, x: number, z: number, height: nu
     const midZ = z + Math.sin(angle) * distance * 0.55;
     const endX = x + Math.cos(angle + 0.15) * distance;
     const endZ = z + Math.sin(angle + 0.15) * distance;
-    addWood(wood, [new Vector3(x, ground + radius * 1.75, z),
+    const flare = index < 6 && root % 2 === 0;
+    const shoulder = path[1].clone().lerp(base, 0.42);
+    shoulder.x += (midX - x) * 0.48;
+    shoulder.z += (midZ - z) * 0.48;
+    addWood(wood, [flare ? path[1].clone().lerp(path[2], 0.32) : new Vector3(x, ground + radius * 1.75, z),
+      ...(flare ? [shoulder] : []),
       new Vector3(midX, terrainHeight(midX, midZ) + radius * 0.34, midZ),
       new Vector3(endX, terrainHeight(endX, endZ) - 0.04, endZ)],
-    [radius * 0.49, radius * 0.32, 0.012], shade * 0.9, angle);
+    flare ? [radius * 0.62, radius * 0.66, radius * 0.38, 0.018] :
+      [radius * 0.49, radius * 0.32, 0.012], shade * 0.9, angle);
   }
 
   const distant = z < -12 || x < -15;
@@ -270,7 +311,7 @@ function addTree(wood: Surface, crown: Surface, x: number, z: number, height: nu
         if (distant && spray % 2 !== 0) continue;
         const width = length * (0.19 + ((index + branch) % 4) * 0.045);
         addLeaf(crown, center, heading, length, width * 1.42, length * 0.26, hue,
-          distant ? 3 : 5, index * 1.8, (form + spray) % 3);
+          distant ? 2 : 4, index * 1.8 + branch * 0.68 + spray * 0.17, (form + spray) % 3);
       }
     }
   }
@@ -284,8 +325,9 @@ function addPlant(surface: Surface, x: number, z: number, size: number, hue: Col
     const heading = start + leaf * 2.4;
     const lift = size * (0.29 + random() * 0.52);
     const shade = hue.clone().multiplyScalar(0.71 + random() * 0.52);
-    addLeaf(surface, base, heading, length, length * (fern ? 0.055 : 0.30 + random() * 0.10),
-      lift, shade, 8, start + leaf * 0.15, fern ? 1 : leaf % 3);
+    const narrow = !fern && size < 1.5 && Math.sin(x * 5 + z * 2) > 0.34;
+    addLeaf(surface, base, heading, length, length * (fern ? 0.055 : (narrow ? 0.13 : 0.28) + random() * 0.10),
+      lift * (narrow ? 1.38 : 1), shade, z < -10 ? 4 : 8, start + leaf * 0.15, fern || narrow ? 1 : leaf % 3);
     if (!fern) continue;
     for (let pair = 2; pair <= 7; pair++) {
       const t = pair / 8;
@@ -299,7 +341,8 @@ function addPlant(surface: Surface, x: number, z: number, size: number, hue: Col
   }
 }
 
-function addStone(surface: Surface, shape: BufferGeometry, x: number, z: number, size: number, random: () => number) {
+function addStone(surface: Surface, shape: BufferGeometry, x: number, z: number, size: number,
+  random: () => number, height = terrainHeight(x, z) + size * 0.05, aspect = 0.64) {
   const start = surface.positions.length / 3;
   const rotation = new Quaternion().setFromAxisAngle(UP, random() * TAU);
   const positions = shape.getAttribute('position');
@@ -307,17 +350,17 @@ function addStone(surface: Surface, shape: BufferGeometry, x: number, z: number,
   const normal = new Vector3();
   const gray = new Color('#c8beb0');
   const color = new Color();
-  const height = terrainHeight(x, z) + size * 0.05;
   for (let i = 0; i < positions.count; i++) {
     point.fromBufferAttribute(positions, i);
     const mossCover = smooth(0.12, 0.77, point.y + Math.sin(point.x * 13 + point.z * 9) * 0.44);
     color.copy(gray).lerp(moss, mossCover * 0.87).multiplyScalar(0.76 + Math.sin(point.x * 9 + point.y * 11) * 0.19);
-    normal.set(point.x, point.y / 0.64, point.z / 0.83).applyQuaternion(rotation).normalize();
+    normal.set(point.x, point.y / aspect, point.z / 0.83).applyQuaternion(rotation).normalize();
     surface.normals.push(normal.x, normal.y, normal.z);
     const uneven = size * (1 + Math.sin(point.x * 7 + point.z * 4) * 0.09 + Math.cos(point.z * 8 - point.y * 5) * 0.06);
-    point.set(point.x * uneven, point.y * uneven * 0.64, point.z * uneven * 0.83).applyQuaternion(rotation);
+    point.set(point.x * uneven, point.y * uneven * aspect, point.z * uneven * 0.83).applyQuaternion(rotation);
     point.x += x;
     point.y += height;
+    color.multiplyScalar(0.52 + 0.48 * smooth(-0.45, -0.25, point.y));
     point.z += z;
     surface.vertex(point, color);
     surface.uv.push((point.x + point.y * 0.63) * 0.59, (point.z - point.y * 0.78) * 0.59);
@@ -342,6 +385,7 @@ export function makeForest() {
   }
   trees.forEach(([x, z, height], index) => addTree(wood, foliage, x, z, height, index, random));
 
+  const contacts: Contact[] = trees.map(([x, z, height]) => [x, z, height * 0.17]);
   const stone = new IcosahedronGeometry(1, 2);
   for (let i = 0; i < 236; i++) {
     const z = -23 + random() * 35;
@@ -356,6 +400,8 @@ export function makeForest() {
         leafColors[i % leafColors.length], random, i % 9 === 0 && z > -12);
     }
     const size = sandCover > 0.52 ? 0.035 + random() * 0.16 : 0.13 + random() ** 2 * 1.02;
+    contacts.push([x + 0.27, z + 0.15, size * 1.55]);
+    if (sandCover < 0.42) contacts.push([x, z, 0.72]);
     addStone(stones, stone, x + 0.27, z + 0.15, size, random);
   }
 
@@ -389,12 +435,12 @@ export function makeForest() {
     addLeaf(litter, new Vector3(x, terrainHeight(x, z) + 0.032, z), random() * TAU,
       size, size * 0.43, size * 0.14, dryLeaf.clone().multiplyScalar(0.55 + random() * 0.84), 4, 0, 3);
   }
-  for (const [x, z, dx, dz] of [[6.2, 5.6, -1.65, -0.1], [4.6, -2.9, -1.25, 0.62], [-3.7, -2.5, 1.2, 0.84]]) {
+  for (const [x, z, dx, dz] of [[7.9, 4.7, -2.85, 0.26], [6.2, 5.6, -1.65, -0.1], [4.6, -2.9, -1.25, 0.62], [-3.7, -2.5, 1.2, 0.84]]) {
     const middleX = x + dx * 0.54;
     const middleZ = z + dz * 0.47;
     addWood(wood, [new Vector3(x, terrainHeight(x, z) - 0.024, z),
       new Vector3(middleX, terrainHeight(middleX, middleZ) + 0.065, middleZ),
-      new Vector3(x + dx, terrainHeight(x + dx, z + dz) - 0.015, z + dz)], [0.085, 0.054, 0.009], 0.73, x);
+      new Vector3(x + dx, terrainHeight(x + dx, z + dz) - 0.015, z + dz)], [0.15, 0.085, 0.009], 0.73, x);
   }
   const rope = new Color('#dba951');
   const stakes = [[-1.65, 3.85], [2.55, 3.25], [1.75, 0.3], [-1.75, 0.8]].map(([x, z]) => {
@@ -417,10 +463,47 @@ export function makeForest() {
     addPlant(foliage, x, z, 0.6 + random() * 1.65, leafColors[i % leafColors.length], random);
     if (i % 3 === 0) addStone(stones, stone, x - 0.4, z, 0.4 + random() * 1.45, random);
   }
+  // Independent detail seed preserves the established canopy and clearing.
+  const detail = seededRandom(731);
+  // Close the exposed left horizon behind the near riverbank.
+  const grove = seededRandom(611);
+  for (const [i, [x, z, h]] of [[-13, 5, 11], [-16, 6, 9], [-18, 3, 13],
+    [-20, 5, 11], [-23, 1, 14], [-17, 1, 10]].entries()) {
+    addTree(wood, foliage, x, z, h, 80 + i, grove);
+    contacts.push([x, z, 1.7]);
+    for (let j = 0; j < 5; j++) {
+      addPlant(foliage, x + grove() * 4, z - grove() * 3, 1.2 + grove(), leafColors[j], grove);
+    }
+  }
+  for (const [x, z, size] of [[5.2, 6.9, 1.47], [4.3, 5.5, 1.24], [-4.1, 5.8, 1.35],
+    [-3.6, 0.2, 0.85], [-2.9, -3.5, 1.18], [3.4, -3.4, 1.24], [-9.3, 3.3, 1.4]]) {
+    addPlant(foliage, x, z, size, leafColors[2], detail, true);
+    contacts.push([x, z, size * 0.66]);
+  }
+  // Sedges follow the banks and break up the outline of the sand.
+  for (let i = 0; i < 320; i++) {
+    const z = detail() * 17 - 9;
+    const x = i < 160 ? riverCenter(z) + (i % 2 ? 1 : -1) * (riverWidth(z) + 0.28 + detail() * 0.6)
+      : (detail() - 0.5) * 17;
+    if (clearing(x, z) > 0.69 || terrainHeight(x, z) < -0.38) continue;
+    const base = new Vector3(x, terrainHeight(x, z) - 0.04, z);
+    const size = 0.18 + detail() * 0.42;
+    for (let blade = 0; blade < 8; blade++) {
+      const angle = blade * 2.4 + x;
+      addLeaf(foliage, base, angle, size * (0.34 + detail()), size * 0.085,
+        size * (0.5 + detail()), leafColors[i % 5], 3, angle + z, 1);
+    }
+  }
+  for (const [z, offset, size] of [[-4, 0.6, 0.52], [-0.8, -0.76, 0.68], [1.6, 0.71, 0.44],
+    [3.9, -0.54, 0.56], [6, 0.72, 0.61]]) {
+    const x = riverCenter(z) + offset * riverWidth(z);
+    addStone(stones, stone, x, z, size, detail, -0.48, 0.42);
+    addStone(stones, stone, x + 0.32, z + size, size * 0.48, detail, -0.47, 0.52);
+  }
   stone.dispose();
 
   return {
-    terrain: makeTerrain(random),
+    terrain: makeTerrain(random, contacts),
     wood: wood.geometry(),
     stones: stones.geometry(),
     litter: litter.geometry(),
