@@ -7,6 +7,7 @@ import {
   type DirectionalLight, type ShaderMaterial,
 } from 'three';
 import { makeCoast } from './nest-a-3d/geometry';
+import { MaleoPair } from './nest-a-3d/MaleoPair';
 
 const fogColor = '#b6deeb';
 const texturePaths = ['sand', 'bark', 'stone', 'leaves'].map((name) => `/assets/zones/nest-a-3d/${name}.webp`);
@@ -190,9 +191,7 @@ function Coast({ animate, onUnavailable }: { animate: boolean; onUnavailable: ()
         shadow-radius={2.4}
         shadow-autoUpdate={false}
       />
-      <mesh geometry={coast.terrain} receiveShadow>
-        <meshStandardMaterial map={grain} vertexColors roughness={1} />
-      </mesh>
+      <MaleoPair terrain={coast.terrain} sand={grain} animate={animate} />
       <mesh geometry={coast.wood} castShadow receiveShadow>
         <meshStandardMaterial map={bark} bumpMap={bark} bumpScale={0.045} vertexColors roughness={0.96} />
       </mesh>
