@@ -156,9 +156,17 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
     return () => window.clearInterval(timer);
   }, [animate, invalidate]);
 
+  // Let the camera draw the textured casters before the first shadow pass.
+  // Shadow-first initialization can leave only their shadows visible in Edge.
+  function cacheForestShadows() {
+    const light = sun.current;
+    if (!light || light.castShadow) return;
+    light.castShadow = true;
+    light.shadow.needsUpdate = true;
+    invalidate(); // Also request the shadowed frame when ambient motion is paused.
+  }
+
   useFrame((_, delta) => {
-    // Rebind geometry state when Three.js reuses the cached alpha-masked shadow pass.
-    gl.resetState();
     if (!animate) return;
     time.current += Math.min(delta, 0.05);
     const seconds = time.current;
@@ -173,10 +181,8 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
       <fogExp2 attach="fog" args={[fogColor, 0.0255]} />
       <hemisphereLight args={['#e3efd8', '#8d6548', 1.85]} />
       <directionalLight position={[8, 6, 9]} color="#e2e9cd" intensity={0.62} />
-      {/* Cache this light's shadow while leaving the renderer's shadow pass enabled. */}
       <directionalLight
         ref={sun}
-        castShadow
         position={[-7, 15, -4]}
         color="#ffdf9f"
         intensity={2.5}
@@ -189,7 +195,6 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
         shadow-normalBias={0.036}
         shadow-radius={2.4}
         shadow-autoUpdate={false}
-        shadow-needsUpdate
       />
       <mesh geometry={forest.terrain} receiveShadow>
         <meshStandardMaterial map={grain} vertexColors roughness={1} />
@@ -206,7 +211,7 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
       <mesh geometry={forest.litter} receiveShadow>
         <meshStandardMaterial map={leaves} alphaTest={0.4} vertexColors side={DoubleSide} roughness={1} />
       </mesh>
-      <mesh geometry={forest.foliage} castShadow receiveShadow>
+      <mesh geometry={forest.foliage} castShadow receiveShadow onAfterRender={cacheForestShadows}>
         <meshStandardMaterial map={leaves} alphaTest={0.42} vertexColors side={DoubleSide} roughness={0.87} onBeforeCompile={(shader) => {
           shader.uniforms.uWindTime = windTime.current;
           shader.vertexShader = 'uniform float uWindTime; attribute vec2 leafWind;\n' + shader.vertexShader;
