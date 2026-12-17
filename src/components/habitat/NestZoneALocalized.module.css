@@ -1,0 +1,122 @@
+.habitat {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: linear-gradient(#91cfe7, #dfcea5 64%, #ae8957);
+}
+
+.habitat::backdrop { background: #143e2e; }
+
+.habitat :global(.nest-a-scene) {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.back {
+  position: absolute;
+  z-index: 2;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: #143e2eed;
+  color: #fff8e4;
+  box-shadow: 0 3px 12px #071f1655;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  left: max(16px, env(safe-area-inset-left));
+  top: max(16px, env(safe-area-inset-top));
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #eff8dd99;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.camera {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: max(48px, calc(var(--trap-size) + 12px));
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Four small finder marks frame the lens without covering the hardware. */
+.camera::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px solid #fff3be;
+  border-radius: 7px;
+  clip-path: polygon(0 0, 26% 0, 26% 26%, 74% 26%, 74% 0, 100% 0, 100% 26%, 74% 26%, 74% 74%, 100% 74%, 100% 100%, 74% 100%, 74% 74%, 26% 74%, 26% 100%, 0 100%, 0 74%, 26% 74%, 26% 26%, 0 26%);
+  opacity: 0.76;
+}
+
+.camera span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 4px);
+  white-space: nowrap;
+  padding: 6px 10px;
+  color: #fff8e4;
+  background: #123b29f5;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camera:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: scale(1.08);
+  background: #ffe08b2b;
+}
+
+.camera:is(:hover, :focus-visible) span {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.back:focus-visible, .camera:focus-visible {
+  outline: 3px solid #ffe49a;
+  outline-offset: 3px;
+}
+
+@media (max-width: 650px), (pointer: coarse) {
+  .camera span {
+    left: auto;
+    right: -3px;
+    top: auto;
+    bottom: 100%;
+    opacity: 1;
+    font-size: 11px;
+    pointer-events: auto;
+  }
+  .camera span, .camera:is(:hover, :focus-visible) span {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camera::before, .camera span {
+    transition: transform 140ms ease-out, opacity 140ms ease-out;
+  }
+}

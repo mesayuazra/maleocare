@@ -1,51 +1,78 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { Component, startTransition, useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
 import { NestAScene } from './NestAScene';
+import styles from './NestZoneALocalized.module.css';
 
 type Props = { onClose: () => void; onOpenCamera: () => void };
 
-/** Full-bleed localized habitat. One camera hotspot; no duplicated action row. */
-export function NestZoneALocalized({ onClose, onOpenCamera }: Props) {
-  const backRef = useRef<HTMLButtonElement>(null);
-  const reduced = Boolean(useReducedMotion());
+const CoastalHabitat = dynamic(
+  () => import('./NestA3DPrototype').then(module => module.NestA3DPrototype),
+  { ssr: false },
+);
 
-  useEffect(() => {
-    backRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
+class HabitatRenderer extends Component<{
+  children: (onUnavailable: () => void) => ReactNode;
+  fallback: ReactNode;
+}, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  unavailable = () => this.setState({ failed: true });
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children(this.unavailable);
+  }
+}
+
+export function NestZoneALocalized({ onClose, onOpenCamera }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hotspot = useRef<HTMLButtonElement>(null);
+  const placeCamera = useCallback((left: number, top: number, height: number) => {
+    const button = hotspot.current;
+    if (!button) return;
+    button.style.left = `${left}%`;
+    button.style.top = `${top}%`;
+    button.style.setProperty('--trap-size', `${height}px`);
+    button.hidden = false;
+  }, []);
+
+  useLayoutEffect(() => {
+    const panel = dialog.current!;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    panel.showModal();
+    return () => {
+      panel.close();
+      root.style.overflow = overflow;
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, []);
+
+  const openDetails = () => startTransition(onOpenCamera);
 
   return (
-    <motion.div
-      className="nest-explore-backdrop"
-      role="presentation"
-      initial={reduced ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={reduced ? undefined : { opacity: 0 }}
-      transition={{ duration: 0.25 }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
-    >
-      <motion.section
-        className="nest-explore-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nest Zone A habitat close-up"
-        initial={reduced ? false : { opacity: 0, scale: 0.82 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={reduced ? undefined : { opacity: 0, scale: 0.91 }}
-        transition={{ duration: reduced ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <NestAScene mode="habitat" onOpenCamera={onOpenCamera} />
-        <button type="button" ref={backRef} className="nest-explore-back" onClick={onClose}>
-          <ArrowLeft size={16} /> Habitat Map
-        </button>
-      </motion.section>
-    </motion.div>
+    <dialog ref={dialog} className={styles.habitat} aria-label="Nest Zone A habitat close-up"
+      onCancel={event => { event.preventDefault(); onClose(); }}>
+      <button type="button" className={styles.back} onClick={onClose}>
+        <ArrowLeft size={17} aria-hidden /> Back to Habitat Map
+      </button>
+      <HabitatRenderer fallback={<NestAScene mode="habitat" onOpenCamera={openDetails} />}>
+        {onUnavailable => (
+          <>
+            <CoastalHabitat onUnavailable={onUnavailable} onCameraAnchor={placeCamera} />
+            <button type="button" ref={hotspot} hidden className={styles.camera}
+              aria-label="Open CAM 01, Nest Zone A" onClick={openDetails}>
+              <span>CAM 01 &mdash; View Details</span>
+            </button>
+          </>
+        )}
+      </HabitatRenderer>
+    </dialog>
   );
 }

@@ -4,10 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Bird, Camera, Egg, House, MapPin, Moon, RotateCcw, ShieldCheck, Sun, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Bird, Camera, Egg, House, MapPin, RotateCcw, ShieldCheck, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NestZoneALocalized } from '@/components/habitat/NestZoneALocalized';
-import { NestAScene } from '@/components/habitat/NestAScene';
 import { RecentEvents } from '@/components/habitat/RecentEvents';
 import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
@@ -69,41 +68,6 @@ function Header() {
   </Link><div className="header-right"><span>by <b>Absolute Cinema</b></span></div></header>;
 }
 
-function CameraPreview() {
-  const selected = useAtlasStore((state) => state.selectedSite);
-  const close = useAtlasStore((state) => state.close);
-  const views = useAtlasStore((state) => state.cameraViews);
-  const setView = useAtlasStore((state) => state.setCameraView);
-  const site = sites.find((item) => item.id === selected);
-  const view = selected ? views[selected] ?? { night: false, pan: 0 } : { night: false, pan: 0 };
-  const { night, pan } = view;
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [close]);
-  if (!site) return null;
-
-  return <motion.aside className="preview" role="dialog" aria-label={`${site.cam} camera preview`} initial={{ opacity: 0, y: 14, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}>
-    <div className="preview-heading"><div><Camera size={19}/><b>{site.cam} — {site.name}</b></div><button className="icon-button" aria-label="Close preview" onClick={close}><X size={20}/></button></div>
-    <div className={`feed ${night ? 'night' : ''}`}>
-      {site.id === 'site-01' ? (
-        <NestAScene mode="camera" night={night} pan={pan}/>
-      ) : (
-        <Image src={night ? site.nightScene : site.scene} alt={`${site.cam} ${night ? 'night infrared' : 'day'} sample camera still`} fill sizes="400px" style={{ objectFit: 'cover', transform: `scale(1.22) translateX(${pan * 7}%)`, transition: 'transform .5s ease' }}/>
-      )}
-      <span className="feed-live"><i/> {site.id === 'site-01' ? 'ANIMATED SAMPLE' : 'SAMPLE STILL'}</span>
-      <button className="feed-arrow prev" aria-label="Pan camera left" onClick={() => setView(site.id, { pan: Math.max(-2, pan - 1) })}><ArrowLeft/></button>
-      <button className="feed-arrow next" aria-label="Pan camera right" onClick={() => setView(site.id, { pan: Math.min(2, pan + 1) })}><ArrowRight/></button>
-      <div className="feed-mode"><button aria-pressed={!night} className={!night ? 'active' : ''} onClick={() => setView(site.id, { night: false })}><Sun size={15}/> Day</button><button aria-pressed={night} className={night ? 'active' : ''} onClick={() => setView(site.id, { night: true })}><Moon size={15}/> Night (IR)</button></div>
-    </div>
-    <div className="preview-rows"><p><Bird size={17}/><span>{site.ai}</span></p><p><ShieldCheck size={17}/><span>{site.verification}</span></p></div>
-    <Link className="primary-button" href={`/sites/${site.id}?restore=1&selected=${site.id}&viewNight=${night ? '1' : '0'}&viewPan=${pan}`} onClick={() => {
-      try { const state = useAtlasStore.getState(); sessionStorage.setItem('maleocare-map-state', JSON.stringify({ selectedSite: site.id, zoom: state.zoom, pan: state.pan, cameraViews: state.cameraViews, focusedTrackerId: state.focusedTrackerId })); } catch { /* storage can be unavailable */ }
-    }}>See Full Details <ArrowRight size={17}/></Link>
-  </motion.aside>;
-}
-
 function TrackerMarker({ tracker, selected, focused, reducedMotion, onClick }: {
   tracker: MaleoTracker; selected: boolean; focused: boolean; reducedMotion: boolean; onClick: () => void;
 }) {
@@ -143,7 +107,6 @@ function Map() {
   const changeZoom = useAtlasStore((state) => state.changeZoom);
   const move = useAtlasStore((state) => state.move);
   const reset = useAtlasStore((state) => state.reset);
-  const open = useAtlasStore((state) => state.open);
   const openTracker = useAtlasStore((state) => state.openTracker);
   const openSighting = useAtlasStore((state) => state.openSighting);
   const close = useAtlasStore((state) => state.close);
@@ -218,7 +181,7 @@ function Map() {
       case 'camera': {
         const cameraId = event.target.sourceCameraId;
         const site = sites.find((item) => item.cam.replaceAll(' ', '') === cameraId);
-        if (site) open(site.id);
+        if (site) openCameraDetails(site.id);
         break;
       }
       case 'map': close(); clearFocus(); break;
@@ -231,20 +194,24 @@ function Map() {
     clearToast();
   };
 
-  // Localized habitat camera goes directly to CAM 01 Full Details (no intermediate preview).
-  const openNestACameraDetails = () => {
+  const openCameraDetails = (siteId: SiteId, fromZone = false) => {
+    const state = useAtlasStore.getState();
+    const selectedSite = fromZone ? null : siteId;
     try {
-      const state = useAtlasStore.getState();
       sessionStorage.setItem('maleocare-map-state', JSON.stringify({
-        selectedSite: null,
+        selectedSite,
         zoom: state.zoom,
         pan: state.pan,
         cameraViews: state.cameraViews,
         focusedTrackerId: state.focusedTrackerId,
       }));
     } catch { /* Session storage can be disabled in the browser. */ }
+    const view = fromZone ? undefined : state.cameraViews[siteId];
+    const source = fromZone ? 'from=nest-a' : `selected=${siteId}`;
+    const night = view?.night ? 1 : 0;
+    const pan = view?.pan ?? 0;
     setLocalizedZone(null);
-    router.push('/sites/site-01?restore=1&from=nest-a&viewNight=0&viewPan=0');
+    router.push(`/sites/${siteId}?restore=1&${source}&viewNight=${night}&viewPan=${pan}`);
   };
 
   return <>
@@ -274,16 +241,15 @@ function Map() {
           <div key={name} aria-label={name} data-label-side={side} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><b>{name}</b></div>
         ))}
         <div className="hatchery" style={{ left: '55%', top: '47%' }}><House size={24}/><b>Hatchery</b></div>
-        {contextCameras.map((camera, index) => <button key={`context-${index + 5}`} className="context-camera" style={{ left: `${camera.x}%`, top: `${camera.y}%` }} aria-label={`Network context camera ${index + 5}`} title={`Network camera ${index + 5}`}><Camera size={17}/></button>)}
+        {contextCameras.map((camera, index) => <span key={index} className="context-camera" aria-hidden="true" style={{ left: `${camera.x}%`, top: `${camera.y}%`, pointerEvents: 'none' }}><Camera size={17}/></span>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
         {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
           <span className="predator-marker-icon"><AlertTriangle aria-hidden="true"/></span><span className="predator-label"><b>Monitor Lizard</b><small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></span>
         </button>)}
-        {sites.map((site) => <button key={site.id} data-label-side={cameraLabelSide[site.id]} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); open(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><Camera size={17}/></span><span className="site-pin-label">{site.cam} <small>{site.name}</small></span></button>)}
+        {sites.map((site) => <button type="button" key={site.id} data-label-side={cameraLabelSide[site.id]} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); openCameraDetails(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><Camera size={17}/></span><span className="site-pin-label">{site.cam} <small>{site.name}</small></span></button>)}
         </div>
         <div className="compass">N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
       </div>
-      <AnimatePresence>{selectedSite && <CameraPreview key={selectedSite}/>}</AnimatePresence>
       <AnimatePresence>{selectedTracker && <motion.div className="tracker-popup-wrap" key={selectedTracker.trackerId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}>
         <TrackerInfoPopup tracker={selectedTracker} relatedEvent={trackerEvent(selectedTracker.trackerId)} onClose={close}/>
       </motion.div>}</AnimatePresence>
@@ -292,7 +258,7 @@ function Map() {
 
     <AnimatePresence>
       {localizedZone === 'nest-a' && (
-        <NestZoneALocalized key="localized-nest-a" onClose={() => setLocalizedZone(null)} onOpenCamera={openNestACameraDetails}/>
+        <NestZoneALocalized key="localized-nest-a" onClose={() => setLocalizedZone(null)} onOpenCamera={() => openCameraDetails('site-01', true)}/>
       )}
     </AnimatePresence>
     <RecentEvents events={historyEvents} onSelect={openEventTarget}/>
