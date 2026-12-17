@@ -3,68 +3,59 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  Color, DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader,
+  BackSide, DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader,
   type DirectionalLight, type ShaderMaterial,
 } from 'three';
-import { makeForest, makeRiver } from './nest-a-3d/geometry';
+import { makeCoast } from './nest-a-3d/geometry';
 
-const fogColor = '#9da98d';
+const fogColor = '#b6deeb';
 const texturePaths = ['sand', 'bark', 'stone', 'leaves'].map((name) => `/assets/zones/nest-a-3d/${name}.webp`);
 
-const waterVertex = /* glsl */ `
-  varying vec2 vRiver;
-  varying float vDepth;
-  varying float vBedDepth;
-  varying vec2 vBedUv;
-  attribute float riverbed;
-
+const vistaVertex = /* glsl */ `
+  varying vec3 vWorld;
   void main() {
-    vRiver = uv;
-    vBedDepth = riverbed;
-    vBedUv = position.xz * 0.57;
-    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-    vDepth = -viewPosition.z;
-    gl_Position = projectionMatrix * viewPosition;
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   }
 `;
 
-const waterFragment = /* glsl */ `
+const skyFragment = /* glsl */ `
   uniform float uTime;
-  uniform vec3 uDeep;
-  uniform vec3 uShallow;
-  uniform vec3 uReflection;
-  uniform vec3 uFog;
-  uniform sampler2D uBed;
-  varying vec2 vRiver;
-  varying float vDepth;
-  varying float vBedDepth;
-  varying vec2 vBedUv;
-
+  varying vec3 vWorld;
+  float hash(vec2 p) {
+    vec3 q = fract(p.xyx * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = smoothstep(0., 1., fract(p));
+    return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+               mix(hash(i + vec2(0,1)), hash(i + 1.), f.x), f.y);
+  }
   void main() {
-    float across = vRiver.x;
-    float downstream = vRiver.y - uTime * 0.41;
-    float current = downstream + 0.11 * sin(across * 12.0 - downstream * 1.1);
-    float ripple = sin(current * 19.0 + sin(across * 24.0 + current * 2.1) * 1.36);
-    float crossRipple = sin(current * 10.0 - across * 26.0 + sin(across * 14.0));
-    float broken = sin(across * 35.0 + current * 3.4);
-    float detail = 1.0 - smoothstep(0.32, 1.9, fwidth(current * 19.0));
-    float glint = smoothstep(0.83, 1.48, ripple * 0.86 + crossRipple * 0.52 + broken * 0.44) * detail;
-    float pool = 0.5 + 0.5 * sin(vRiver.y * 1.07 + across * 11.0 + sin(vRiver.y * 0.8));
-    float shore = 1.0 - smoothstep(0.008, 0.25, vBedDepth);
-    float foam = (1.0 - smoothstep(0.022, 0.082, abs(vBedDepth - 0.036))) *
-      smoothstep(0.42, 1.3, ripple * 0.55 + crossRipple * 0.77) * detail;
-    float riffle = pow(0.5 + 0.5 * sin(vRiver.y * 1.52 + across * 3.0), 8.0);
-    vec3 bed = texture2D(uBed, vBedUv + vec2(ripple, crossRipple) * 0.009).rgb;
-    float shallows = 1.0 - smoothstep(0.04, 0.39, vBedDepth);
-    vec3 gravel = uShallow * (0.42 + bed * 1.34);
-    vec3 color = mix(uDeep, gravel, shallows * 0.63 + pool * 0.12);
-    // Broken reflection of the canopy opening, softened toward either bank.
-    float sky = smoothstep(0.32, 0.94, pool + 0.08 * ripple) * (1.0 - shore);
-    color = mix(color, uReflection, sky * 0.11);
-    color = mix(color, uReflection, 0.016 + pool * 0.035 + glint * (0.28 + 0.38 * riffle) + foam * 0.32);
-    color = mix(color, uFog, 1.0 - exp(-0.000576 * vDepth * vDepth));
-    gl_FragColor = vec4(color, 1.0);
-    #include <tonemapping_fragment>
+    vec3 ray = normalize(vWorld - cameraPosition);
+    vec2 p = ray.xy * vec2(6., 18.) + vec2(uTime * 0.004, 7.);
+    float vapor = noise(p) * 0.52 + noise(p * 2.1) * 0.28 + noise(p * 5.) * 0.14 + noise(p * 12.) * 0.06;
+    vec3 sky = mix(vec3(0.92,0.94,0.82), vec3(0.095,0.52,0.92), smoothstep(-0.035,0.19,ray.y));
+    sky = mix(sky, vec3(1.,0.98,0.9), smoothstep(0.49,0.69,vapor) * 0.87);
+    gl_FragColor = vec4(sky,1.);
+    #include <colorspace_fragment>
+  }
+`;
+
+const seaFragment = /* glsl */ `
+  uniform float uTime;
+  varying vec3 vWorld;
+  void main() {
+    vec2 p = vWorld.xz;
+    float farSea = smoothstep(16., 110., -p.y);
+    float r = sin(p.x * 1.8 + p.y * 2.7) + sin(p.y * 3.7 - p.x * 0.61);
+    float crest = sin(p.y * 9. + sin(p.x * 2. + p.y) + r * 2.4 + uTime * 0.6);
+    float broken = sin(p.x * 2.1 - p.y * 5. + r + uTime * 0.37);
+    float ripple = (crest + broken) * (1. - smoothstep(0.4, 3., fwidth(p.y * 6.)));
+    vec3 water = mix(vec3(0.052,0.485,0.41), vec3(0.04,0.29,0.52), smoothstep(11.,37.,-p.y));
+    water += 0.019 * ripple + 0.28 * smoothstep(1.35,2.,ripple);
+    gl_FragColor = vec4(mix(water, vec3(0.64,0.83,0.88), farSea * 0.73),1.);
     #include <colorspace_fragment>
   }
 `;
@@ -94,25 +85,12 @@ function useAmbientMotion(host: RefObject<HTMLDivElement | null>) {
   return active;
 }
 
-// Warm the distant canopy opening without lifting the shaded foreground.
-function morningLight(shader: { fragmentShader: string }) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', `
-    #include <fog_fragment>
-    #ifdef USE_FOG
-      vec2 direction = -vViewPosition.xy / max(0.1, vFogDepth);
-      vec2 delta = (direction - vec2(-0.23, 0.27)) * vec2(2.4, 2.0);
-      float haze = exp(-dot(delta, delta)) * smoothstep(14.0, 37.0, vFogDepth);
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.91, 0.63), haze * 0.48);
-    #endif
-  `);
-}
-
-function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: () => void }) {
+function Coast({ animate, onUnavailable }: { animate: boolean; onUnavailable: () => void }) {
   const { gl, camera, size, invalidate } = useThree();
   // Resolve suspended textures before allocating the procedural meshes.
   const images = useLoader(TextureLoader, texturePaths);
-  const forest = useMemo(() => makeForest(), []);
-  const river = useMemo(() => makeRiver(), []);
+  const coast = useMemo(() => makeCoast(), []);
+
   const [grain, bark, stone, leaves] = useMemo(() => images.map((image, index) => {
     const texture = image.clone();
     texture.colorSpace = SRGBColorSpace;
@@ -122,23 +100,19 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
     return texture;
   }), [gl, images]);
   const sun = useRef<DirectionalLight>(null);
-  const water = useRef<ShaderMaterial>(null);
+
+  const sky = useRef<ShaderMaterial>(null);
+  const sea = useRef<ShaderMaterial>(null);
   const windTime = useRef({ value: 0 });
   const time = useRef(0);
-  const uniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uDeep: { value: new Color('#214b43') },
-    uShallow: { value: new Color('#ac9766') },
-    uReflection: { value: new Color('#c0dadd') },
-    uFog: { value: new Color(fogColor) },
-    uBed: { value: grain },
-  }), [grain]);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
 
   useEffect(() => {
     const narrow = size.width / size.height < 1.4;
-    camera.lookAt(narrow ? -1.4 : -0.9, 1.15, -2.25);
+    camera.position.set(0, narrow ? 5.2 : 4.5, narrow ? 14.2 : 12);
+    camera.lookAt(0, 1.08, -2);
     if (camera instanceof PerspectiveCamera) {
-      const halfField = (narrow ? 57 : 46) * Math.PI / 360;
+      const halfField = (narrow ? 53 : 46) * Math.PI / 360;
       camera.setFocalLength(camera.getFilmHeight() / (2 * Math.tan(halfField)));
     }
     invalidate();
@@ -155,18 +129,18 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
   }, [gl, onUnavailable]);
 
   useEffect(() => () => {
-    forest.terrain.dispose();
-    forest.wood.dispose();
-    forest.stones.dispose();
-    forest.litter.dispose();
-    forest.foliage.dispose();
-    forest.markers.dispose();
-    river.dispose();
+    coast.terrain.dispose();
+    coast.wood.dispose();
+    coast.stones.dispose();
+    coast.litter.dispose();
+    coast.foliage.dispose();
+    coast.hills.dispose();
+    coast.flowers.dispose();
     grain.dispose();
     bark.dispose();
     stone.dispose();
     leaves.dispose();
-  }, [forest, river, grain, bark, stone, leaves]);
+  }, [coast, grain, bark, stone, leaves]);
 
   useEffect(() => {
     if (!animate) return;
@@ -177,7 +151,7 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
 
   // Let the camera draw the textured casters before the first shadow pass.
   // Shadow-first initialization can leave only their shadows visible in Edge.
-  function cacheForestShadows() {
+  function cacheCoastShadows() {
     const light = sun.current;
     if (!light || light.castShadow) return;
     light.castShadow = true;
@@ -190,21 +164,22 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
     time.current += Math.min(delta, 0.05);
     const seconds = time.current;
     windTime.current.value = seconds;
-    if (water.current) water.current.uniforms.uTime.value = seconds;
-    if (sun.current) sun.current.intensity = 3.25 + Math.sin(seconds * 0.28) * 0.06;
+    if (sky.current) sky.current.uniforms.uTime.value = seconds;
+    if (sea.current) sea.current.uniforms.uTime.value = seconds;
+    if (sun.current) sun.current.intensity = 3.65 + Math.sin(seconds * 0.28) * 0.06;
   });
 
   return (
     <>
       <color attach="background" args={[fogColor]} />
-      <fogExp2 attach="fog" args={[fogColor, 0.024]} />
-      <hemisphereLight args={['#e2f2ff', '#ad845d', 2.05]} />
+      <fogExp2 attach="fog" args={[fogColor, 0.014]} />
+      <hemisphereLight args={['#e2f2ff', '#ad845d', 2.28]} />
       <directionalLight position={[8, 6, 9]} color="#e2e9cd" intensity={0.62} />
       <directionalLight
         ref={sun}
-        position={[-8, 13, -6]}
-        color="#ffe3ae"
-        intensity={3.25}
+        position={[8, 12, -5]}
+        color="#fff0c9"
+        intensity={3.65}
         shadow-mapSize={[1536, 1536]}
         shadow-camera-left={-16}
         shadow-camera-right={16}
@@ -215,24 +190,32 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
         shadow-radius={2.4}
         shadow-autoUpdate={false}
       />
-      <mesh geometry={forest.terrain} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={morningLight} map={grain} vertexColors roughness={1} />
+      <mesh geometry={coast.terrain} receiveShadow>
+        <meshStandardMaterial map={grain} vertexColors roughness={1} />
       </mesh>
-      <mesh geometry={forest.wood} castShadow receiveShadow>
-        <meshStandardMaterial onBeforeCompile={morningLight} map={bark} vertexColors roughness={0.96} />
+      <mesh geometry={coast.wood} castShadow receiveShadow>
+        <meshStandardMaterial map={bark} bumpMap={bark} bumpScale={0.045} vertexColors roughness={0.96} />
       </mesh>
-      <mesh geometry={forest.stones} castShadow receiveShadow>
-        <meshStandardMaterial onBeforeCompile={morningLight} map={stone} vertexColors roughness={0.98} />
+      <mesh geometry={coast.stones} castShadow receiveShadow>
+        <meshStandardMaterial map={stone} bumpMap={stone} bumpScale={0.055} vertexColors roughness={0.98} />
       </mesh>
-      <mesh geometry={forest.markers} receiveShadow>
-        <meshStandardMaterial vertexColors side={DoubleSide} roughness={0.88} />
+      <mesh geometry={coast.flowers}>
+        <meshStandardMaterial vertexColors side={DoubleSide} />
       </mesh>
-      <mesh geometry={forest.litter} receiveShadow>
-        <meshStandardMaterial onBeforeCompile={morningLight} map={leaves} alphaTest={0.4} vertexColors side={DoubleSide} roughness={1} />
+      <mesh geometry={coast.hills}>
+        <meshBasicMaterial vertexColors />
       </mesh>
-      <mesh geometry={forest.foliage} castShadow receiveShadow onAfterRender={cacheForestShadows}>
+      <mesh geometry={coast.litter} receiveShadow>
+        <meshStandardMaterial map={leaves} alphaTest={0.4} vertexColors side={DoubleSide} roughness={1} />
+      </mesh>
+      <mesh geometry={coast.foliage} castShadow receiveShadow onAfterRender={cacheCoastShadows}>
         <meshStandardMaterial map={leaves} alphaTest={0.42} vertexColors side={DoubleSide} roughness={0.87} onBeforeCompile={(shader) => {
-          morningLight(shader);
+
+          // Let a little warm light through the painted leaf blades.
+          shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+            outgoingLight += diffuseColor.rgb * vec3(0.24, 0.27, 0.13);
+            #include <opaque_fragment>
+          `);
           shader.uniforms.uWindTime = windTime.current;
           shader.vertexShader = 'uniform float uWindTime; attribute vec2 leafWind;\n' + shader.vertexShader;
           shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
@@ -246,8 +229,13 @@ function Forest({ animate, onUnavailable }: { animate: boolean; onUnavailable: (
           `);
         }} />
       </mesh>
-      <mesh geometry={river}>
-        <shaderMaterial ref={water} uniforms={uniforms} vertexShader={waterVertex} fragmentShader={waterFragment} />
+      <mesh position={[0, -1.1, -65]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[230, 130]} />
+        <shaderMaterial ref={sea} uniforms={uniforms} vertexShader={vistaVertex} fragmentShader={seaFragment} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[165, 48, 32]} />
+        <shaderMaterial ref={sky} side={BackSide} uniforms={uniforms} vertexShader={vistaVertex} fragmentShader={skyFragment} />
       </mesh>
     </>
   );
@@ -273,11 +261,11 @@ export function NestA3DPrototype({ onUnavailable }: { onUnavailable: () => void 
       <Canvas
         frameloop="demand"
         dpr={[1, 1.35]}
-        camera={{ position: [7.3, 5.8, 13.8], fov: 46, near: 0.2, far: 85 }}
+        camera={{ position: [0, 4.5, 12], fov: 46, near: 0.2, far: 200 }}
         shadows="percentage"
         gl={{ powerPreference: 'default', antialias: true }}
       >
-        <Forest animate={animate} onUnavailable={onUnavailable} />
+        <Coast animate={animate} onUnavailable={onUnavailable} />
       </Canvas>
     </div>
   );
