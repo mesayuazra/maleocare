@@ -664,3 +664,173 @@
   94%, 100% { opacity: 0; }
 }
 
+
+/* Overview interaction feedback stays on the artwork's marker layer. */
+.terrain .preview {
+  z-index: 40;
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.terrain .preview :focus-visible { outline: 3px solid #d58c21; outline-offset: 2px; }
+.map-markers-layer :is(.nest-zone b, .hatchery, .nest-zone:not(.nest-zone-a)) { pointer-events: auto; }
+.nest-area-hotspot .nest-zone b { cursor: zoom-in; }
+.map-markers-layer .nest-zone:not(.nest-zone-a):is(:hover, :focus-visible) {
+  outline: 2px solid #ffe49a;
+  outline-offset: 6px;
+}
+.nest-area-hotspot:is(:hover, :focus-visible) b,
+.nest-zone:is(:hover, :focus-visible) b,
+.map-markers-layer .hatchery:is(:hover, :focus-visible) {
+  background: #fff4c4;
+  box-shadow: 0 0 0 3px #f2ba52, 0 5px 12px #39290966;
+}
+.map-markers-layer .site-pin:is(:hover, :focus-visible) .site-pin-icon {
+  box-shadow: 0 0 0 3px #ffdf92, 0 0 0 6px #fcbf4955, 0 6px 12px #102f2066;
+}
+.tracker-marker:is(:hover, :focus-visible) .tracker-label {
+  border-color: #91ffb5;
+  background: #09552f;
+  box-shadow: 0 0 0 2px #73ed99;
+}
+.predator-marker .predator-marker-icon {
+  position: relative;
+  box-shadow: 0 0 0 3px #ff534eaa;
+}
+.predator-marker-icon::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 3px solid #ff5146;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+@keyframes sighting-beacon {
+  0%, 65%, 100% { opacity: 0; scale: 1.34; }
+  1% { opacity: 0; scale: .94; }
+  18% { opacity: 1; scale: 1; }
+}
+@keyframes tracker-accent {
+  50% { box-shadow: 0 0 0 5px #71f49c99; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-markers-layer :is(.nest-zone b, .hatchery, .site-pin) {
+    transition: translate 160ms ease-out, scale 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  .nest-area-hotspot:is(:hover, :focus-visible) b,
+  .nest-zone:is(:hover, :focus-visible) b,
+  .map-markers-layer .hatchery:is(:hover, :focus-visible) { translate: 0 -4px; }
+  .map-markers-layer .site-pin:is(:hover, :focus-visible) { translate: 0 -3px; scale: 1.06; }
+  .tracker-marker:is(:hover, :focus-visible) .tracker-label { animation: tracker-accent 650ms ease-out; }
+  .predator-marker-icon::after { animation: sighting-beacon 2.6s ease-out infinite; }
+  .predator-marker:nth-of-type(even) .predator-marker-icon::after { animation-delay: -1.25s; }
+}
+
+/* Habitat overview field markers */
+.map-markers-layer {
+  --brass: #ecc77f;
+  --canopy: linear-gradient(165deg, #306453, #11382f 75%);
+  --parchment: linear-gradient(165deg, #fffbe5, #f6dfaf);
+  --relief: inset 0 1px #fff9df66, 0 1px 0 1px #392916aa, 0 3px 6px #14261873;
+}
+
+.map-markers-layer .marker-art {
+  pointer-events: none;
+  flex: none;
+  filter: drop-shadow(0 1px 1px #14261988);
+}
+
+.map-markers-layer :is(.site-pin-icon, .context-camera, .predator-marker-icon) {
+  border-color: var(--brass);
+  background: var(--canopy);
+  box-shadow: var(--relief);
+  border-radius: 50% 50% 50% 25%;
+}
+
+.map-markers-layer .site-pin-icon .marker-art,
+.map-markers-layer .context-camera .marker-art {
+  width: 88%;
+  height: 88%;
+}
+
+.map-markers-layer .context-camera {
+  opacity: .84;
+  border-width: 1px;
+}
+
+.map-markers-layer .site-pin.selected .site-pin-icon {
+  background: #83552b;
+  box-shadow: 0 0 0 4px #ffdb87aa, var(--relief);
+}
+
+.map-markers-layer :is(.nest-zone b, .hatchery, .site-pin-label, .tracker-label, .predator-label, .forest-label) {
+  border-radius: 4px 10px;
+  border-color: var(--brass);
+  box-shadow: var(--relief);
+}
+
+.map-markers-layer :is(.nest-zone b, .hatchery, .site-pin-label) {
+  background: var(--parchment);
+  color: #233f32;
+}
+
+.map-markers-layer .nest-zone b .marker-art {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  bottom: 87%;
+  left: calc(50% - 12px);
+}
+
+.map-markers-layer .hatchery .marker-art { scale: 1.65; }
+.map-markers-layer .forest-label .marker-art { width: 18px; height: 18px; }
+.map-markers-layer :is(.forest-label, .tracker-marker.active .tracker-label) {
+  background: var(--canopy);
+  color: #fff9df;
+}
+
+.map-markers-layer .tracker-marker > .marker-art {
+  width: 100%;
+  height: 100%;
+}
+
+.map-markers-layer .predator-marker-icon {
+  background: linear-gradient(#984633, #512620);
+  border-radius: 50%;
+  border-color: #ffac75;
+  box-shadow: 0 0 0 3px #e7473ba6, var(--relief);
+}
+
+.map-markers-layer .predator-marker-icon .marker-art {
+  width: 84%;
+  height: 84%;
+}
+
+.map-markers-layer .predator-label {
+  background: linear-gradient(165deg, #783527, #461f19);
+  border-color: #ed996d;
+  color: #fff6db;
+}
+
+.map-markers-layer .site-pin-label small { color: #394c3f; }
+.map-markers-layer .tracker-marker:is(:hover, :focus-visible) .tracker-label {
+  background: #09552f;
+  border-color: #91ffb5;
+  box-shadow: 0 0 0 2px #73ed99;
+}
+
+@media (max-width: 650px) {
+  .map-markers-layer .nest-zone b .marker-art {
+    width: 16px;
+    height: 16px;
+    left: calc(50% - 8px);
+    bottom: auto;
+    top: 90%;
+  }
+}
+
+/* Clear the hatchery plaque at the western end of the east forest loop. */
+.map-markers-layer [data-tracker-id="ML-002"] .tracker-label {
+  translate: 0 -25px;
+}

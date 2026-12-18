@@ -7,7 +7,7 @@ const cameraCases = [
   { id:'site-04', cam:'CAM 04', name:'Post-Hatch Corridor' },
 ];
 
-test('map marker opens the matching site directly and returns to map', async ({ page }) => {
+test('map marker opens the matching site via camera preview and returns to map', async ({ page }) => {
   test.setTimeout(180_000);
   page.on('pageerror', (error) => console.error('Browser error:', error.message));
   for (const [index, site] of cameraCases.entries()) {
@@ -18,7 +18,11 @@ test('map marker opens the matching site directly and returns to map', async ({ 
     await expect(page.locator('.map-art')).toHaveJSProperty('complete', true);
     expect(await page.locator('.map-art').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: `Open ${site.cam}, ${site.name}` }).click();
-    await expect(page.locator('.preview, dialog[open]')).toHaveCount(0);
+    const preview = page.getByRole('dialog', { name: site.cam + ' camera preview' });
+    await expect(preview).toBeVisible();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(preview.locator('.preview-rows p')).toHaveCount(2);
+    await preview.getByRole('link', { name: 'See Full Details' }).click();
     const animated = site.id === 'site-01';
     const stillNumber = site.id.slice(-2);
     await expect(page).toHaveURL(new RegExp(`/sites/${site.id}(?:\\?.*)?$`), { timeout: 30_000 });
@@ -133,24 +137,32 @@ test('active Maleo replay paths move independently while Last Seen stays fixed',
   await expect(page.getByText('Replay')).toHaveCount(0);
   await expect(page.locator('.tracker-marker[data-tracker-id="ML-003"]')).toHaveAttribute('data-status', 'last-seen');
 });
-test('keyboard activation of a camera marker bypasses the zone and preview', async ({ page }) => {
+test('keyboard activation of a camera marker opens preview without entering the zone', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('maleocare-intro', '1'));
   await page.goto('/habitat');
   const marker = page.getByRole('button', { name: 'Open CAM 01, Nest Zone A' });
+  await marker.hover();
+  await expect(page.locator('.preview')).toHaveCount(0);
   await marker.focus();
   await expect(marker).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Close preview' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(marker).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('link', { name: 'See Full Details' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/sites\/site-01\?restore=1&selected=site-01/);
   await expect(page.locator('.preview, dialog[open]')).toHaveCount(0);
 });
 
-test('mobile camera marker opens full details directly', async ({ page }) => {
+test('mobile camera marker opens full details via preview', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/habitat');
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(2700);
   await page.getByRole('button', { name: 'Open CAM 04, Post-Hatch Corridor' }).click();
-  await expect(page.locator('.preview')).toHaveCount(0);
+  await page.getByRole('link', { name: 'See Full Details' }).click();
   await expect(page.getByRole('heading', { name: 'CAM 04 — Post-Hatch Corridor' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Night (IR)' })).toBeVisible();
 });

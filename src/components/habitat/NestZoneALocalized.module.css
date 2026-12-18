@@ -10,10 +10,78 @@
   max-height: none;
   overflow: hidden;
   overscroll-behavior: contain;
+  background: transparent;
+}
+
+.habitat::backdrop { background: transparent; }
+
+.push {
+  position: absolute;
+  background-size: 100% 100%;
+  pointer-events: none;
+  animation: approach 930ms cubic-bezier(.45, 0, .18, 1) both;
+}
+
+@keyframes approach {
+  0% { opacity: 0; transform: none; }
+  16% { opacity: 1; }
+  100% { opacity: 1; transform: var(--push); }
+}
+
+.habitat[data-leaving=true] .push {
+  animation: retreat 720ms cubic-bezier(.42, 0, .21, 1) both;
+}
+
+@keyframes retreat {
+  from { transform: var(--push); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: none; opacity: 0; }
+}
+
+.scene, .fallback {
+  position: absolute;
+  inset: 0;
   background: linear-gradient(#91cfe7, #dfcea5 64%, #ae8957);
 }
 
-.habitat::backdrop { background: #143e2e; }
+.scene, .back {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.habitat[data-ready=true] :is(.scene, .back) {
+  opacity: 1;
+  transition-duration: 380ms;
+}
+
+.habitat[data-ready=true] .push {
+  visibility: hidden;
+  transition: visibility 0s 400ms;
+}
+
+.loading {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #143e2ee6;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+
+.habitat[data-ready=false][data-leaving=false] :is(.loading, .back) {
+  animation: waiting 200ms 950ms backwards;
+  opacity: 1;
+}
+
+@keyframes waiting { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .push { display: none; }
+  .habitat :is(.scene, .back, .loading) { transition: none; animation: none; }
+}
 
 .habitat :global(.nest-a-scene) {
   width: 100%;
@@ -44,79 +112,4 @@
   font-weight: 700;
 }
 
-.camera {
-  position: absolute;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-  width: max(48px, calc(var(--trap-size) + 12px));
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-/* Four small finder marks frame the lens without covering the hardware. */
-.camera::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border: 2px solid #fff3be;
-  border-radius: 7px;
-  clip-path: polygon(0 0, 26% 0, 26% 26%, 74% 26%, 74% 0, 100% 0, 100% 26%, 74% 26%, 74% 74%, 100% 74%, 100% 100%, 74% 100%, 74% 74%, 26% 74%, 26% 100%, 0 100%, 0 74%, 26% 74%, 26% 26%, 0 26%);
-  opacity: 0.76;
-}
-
-.camera span {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translate(-50%, 4px);
-  white-space: nowrap;
-  padding: 6px 10px;
-  color: #fff8e4;
-  background: #123b29f5;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.camera:is(:hover, :focus-visible)::before {
-  opacity: 1;
-  transform: scale(1.08);
-  background: #ffe08b2b;
-}
-
-.camera:is(:hover, :focus-visible) span {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.back:focus-visible, .camera:focus-visible {
-  outline: 3px solid #ffe49a;
-  outline-offset: 3px;
-}
-
-@media (max-width: 650px), (pointer: coarse) {
-  .camera span {
-    left: auto;
-    right: -3px;
-    top: auto;
-    bottom: 100%;
-    opacity: 1;
-    font-size: 11px;
-    pointer-events: auto;
-  }
-  .camera span, .camera:is(:hover, :focus-visible) span {
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .camera::before, .camera span {
-    transition: transform 140ms ease-out, opacity 140ms ease-out;
-  }
-}
+.back:focus-visible { outline: 3px solid #ffe49a; outline-offset: 3px; }

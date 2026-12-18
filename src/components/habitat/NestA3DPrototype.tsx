@@ -3,8 +3,8 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
-  BackSide, DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3,
-  type DirectionalLight, type Mesh, type ShaderMaterial,
+  BackSide, DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader,
+  type DirectionalLight, type ShaderMaterial,
 } from 'three';
 import { makeCoast } from './nest-a-3d/geometry';
 import { MaleoPair } from './nest-a-3d/MaleoPair';
@@ -88,57 +88,11 @@ function useAmbientMotion(host: RefObject<HTMLDivElement | null>) {
 
 type SceneProps = {
   onUnavailable: () => void;
-  onCameraAnchor?: (left: number, top: number, height: number) => void;
+  onReady?: () => void;
+  localized?: boolean;
 };
 
-// The strap wraps the right-hand tree just below its fork. Local +Z faces
-// the clearing. The lens itself supplies the HTML target's world position.
-function CameraTrap({ lens }: { lens: React.RefObject<Mesh | null> }) {
-  return (
-    <group position={[7.21, 2.24, -4.43]} rotation-y={-0.46}>
-      <mesh>
-        <cylinderGeometry args={[0.53, 0.57, 0.2, 24]} />
-        <meshStandardMaterial color="#453e2d" roughness={0.98} />
-      </mesh>
-      <group position-z={0.58}>
-        <mesh>
-          <boxGeometry args={[0.62, 0.85, 0.34]} />
-          <meshStandardMaterial color="#72764a" roughness={0.8} />
-        </mesh>
-        <mesh position-z={0.18}>
-          <boxGeometry args={[0.54, 0.76, 0.06]} />
-          <meshStandardMaterial color="#353c2a" />
-        </mesh>
-        <mesh position={[0, 0.37, 0.19]}>
-          <boxGeometry args={[0.63, 0.06, 0.25]} />
-          <meshStandardMaterial color="#969462" />
-        </mesh>
-        <mesh position-z={0.23} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.2, 0.2, 0.11, 24]} />
-          <meshStandardMaterial color="#1d201b" />
-        </mesh>
-        <mesh position-z={0.29}>
-          <ringGeometry args={[0.127, 0.164, 32]} />
-          <meshBasicMaterial color="#dfc584" />
-        </mesh>
-        <mesh ref={lens} position-z={0.29}>
-          <circleGeometry args={[0.127, 32]} />
-          <meshBasicMaterial color="#0a1a20" />
-        </mesh>
-        <mesh position={[-0.045, 0.048, 0.294]}>
-          <circleGeometry args={[0.035, 12]} />
-          <meshBasicMaterial color="#d7f0f4" />
-        </mesh>
-        <mesh position={[0, -0.283, 0.22]}>
-          <boxGeometry args={[0.29, 0.091, 0.035]} />
-          <meshBasicMaterial color="#c3bb91" />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animate: boolean }) {
+function Coast({ animate, onUnavailable, onReady, localized }: SceneProps & { animate: boolean }) {
   const { gl, camera, size, invalidate } = useThree();
   // Resolve suspended textures before allocating the procedural meshes.
   const images = useLoader(TextureLoader, texturePaths);
@@ -153,7 +107,6 @@ function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animat
     return texture;
   }), [gl, images]);
   const sun = useRef<DirectionalLight>(null);
-  const lens = useRef<Mesh>(null);
 
   const sky = useRef<ShaderMaterial>(null);
   const sea = useRef<ShaderMaterial>(null);
@@ -169,20 +122,13 @@ function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animat
     if (camera instanceof PerspectiveCamera) {
       // Preserve the approved viewpoint. On tall screens extend the vertical
       // field to keep both sides of the clearing in the horizontal frame.
-      const halfField = onCameraAnchor && aspect < 1
+      const halfField = localized && aspect < 1
         ? Math.atan(Math.tan(53 * Math.PI / 360) / Math.max(aspect, 0.4))
         : (narrow ? 53 : 46) * Math.PI / 360;
       camera.setFocalLength(camera.getFilmHeight() / (2 * Math.tan(halfField)));
     }
-    if (onCameraAnchor && lens.current) {
-      camera.updateMatrixWorld();
-      const center = lens.current.getWorldPosition(new Vector3());
-      const top = center.clone().add(new Vector3(0, 0.43, 0)).project(camera);
-      center.project(camera);
-      onCameraAnchor((1 + center.x) * 50, (1 - center.y) * 50, (top.y - center.y) * size.height);
-    }
     invalidate();
-  }, [camera, size.width, size.height, invalidate, onCameraAnchor]);
+  }, [camera, size.width, size.height, invalidate, localized]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -217,9 +163,16 @@ function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animat
 
   // Let the camera draw the textured casters before the first shadow pass.
   // Shadow-first initialization can leave only their shadows visible in Edge.
+  const reported = useRef(false);
   function cacheCoastShadows() {
     const light = sun.current;
-    if (!light || light.castShadow) return;
+    if (!light) return;
+    // The second pass includes the cached canopy shadows.
+    if (light.castShadow) {
+      if (!reported.current) onReady?.();
+      reported.current = true;
+      return;
+    }
     light.castShadow = true;
     light.shadow.needsUpdate = true;
     invalidate(); // Also request the shadowed frame when ambient motion is paused.
@@ -257,7 +210,6 @@ function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animat
         shadow-autoUpdate={false}
       />
       <MaleoPair terrain={coast.terrain} sand={grain} animate={animate} />
-      {onCameraAnchor && <CameraTrap lens={lens} />}
       <mesh geometry={coast.wood} castShadow receiveShadow>
         <meshStandardMaterial map={bark} bumpMap={bark} bumpScale={0.045} vertexColors roughness={0.96} />
       </mesh>
@@ -306,7 +258,7 @@ function Coast({ animate, onUnavailable, onCameraAnchor }: SceneProps & { animat
   );
 }
 
-export function NestA3DPrototype({ onUnavailable, onCameraAnchor }: SceneProps) {
+export function NestA3DPrototype({ onUnavailable, onReady, localized }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const animate = useAmbientMotion(host);
   const [supported] = useState(() => {
@@ -330,10 +282,10 @@ export function NestA3DPrototype({ onUnavailable, onCameraAnchor }: SceneProps) 
         shadows="percentage"
         gl={{ powerPreference: 'default', antialias: true }}
         onCreated={({ gl }) => {
-          if (onCameraAnchor) gl.debug.onShaderError = onUnavailable;
+          if (localized) gl.debug.onShaderError = onUnavailable;
         }}
       >
-        <Coast animate={animate} onUnavailable={onUnavailable} onCameraAnchor={onCameraAnchor} />
+        <Coast onReady={onReady} animate={animate} onUnavailable={onUnavailable} localized={localized} />
       </Canvas>
     </div>
   );

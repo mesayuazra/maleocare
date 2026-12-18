@@ -17,6 +17,7 @@ await desktop.addInitScript(() => sessionStorage.setItem('maleocare-intro', '1')
 await desktop.goto('http://127.0.0.1:3000/habitat');
 await desktop.screenshot({ path: 'artifacts/screenshots/habitat-desktop-1440x900.png' });
 await desktop.getByRole('button', { name: 'Open CAM 03, Nest Zone C' }).click();
+await desktop.getByRole('link', { name: 'See Full Details' }).click();
 await desktop.waitForURL(/\/sites\/site-03/);
 await desktop.screenshot({ path: 'artifacts/screenshots/site-detail-desktop.png', fullPage: true });
 await desktop.close();

@@ -1,12 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Component, startTransition, useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Component, useCallback, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { NestAScene } from './NestAScene';
 import styles from './NestZoneALocalized.module.css';
 
-type Props = { onClose: () => void; onOpenCamera: () => void };
+type Props = { origin: RefObject<HTMLElement | null>; onClose: () => void };
 
 const CoastalHabitat = dynamic(
   () => import('./NestA3DPrototype').then(module => module.NestA3DPrototype),
@@ -30,18 +30,49 @@ class HabitatRenderer extends Component<{
   }
 }
 
-export function NestZoneALocalized({ onClose, onOpenCamera }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const hotspot = useRef<HTMLButtonElement>(null);
-  const placeCamera = useCallback((left: number, top: number, height: number) => {
-    const button = hotspot.current;
-    if (!button) return;
-    button.style.left = `${left}%`;
-    button.style.top = `${top}%`;
-    button.style.setProperty('--trap-size', `${height}px`);
-    button.hidden = false;
-  }, []);
+// Use the rendered cover-sized artwork coordinates, including map pan and zoom.
+// Only the cached illustration moves. The modal keeps the live overview inert.
+function positionPush(layer: HTMLElement, marker: HTMLElement) {
+  const artwork = marker.closest('.map-markers-layer');
+  const image = artwork?.parentElement?.querySelector<HTMLImageElement>('.map-art');
+  if (!artwork || !image?.naturalWidth) return;
+  const map = artwork.getBoundingClientRect();
+  const zone = marker.getBoundingClientRect();
+  const x = zone.left + zone.width / 2;
+  const y = zone.top + zone.height / 2;
+  const scale = Math.max(1.15, Math.min(5, Math.max(
+    innerWidth * 0.75 / zone.width, innerHeight * 0.75 / zone.height,
+  )));
+  Object.assign(layer.style, {
+    left: map.left + 'px', top: map.top + 'px',
+    width: map.width + 'px', height: map.height + 'px',
+    backgroundImage: `url("${image.currentSrc}")`,
+    transformOrigin: `${x - map.left}px ${y - map.top}px`,
+  });
+  layer.style.setProperty('--push', `translate(${innerWidth / 2 - x}px, ${innerHeight / 2 - y}px) scale(${scale})`);
+}
 
+export function NestZoneALocalized({ origin, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Allow the first shadowed frame to reach the compositor before fading in.
+  const frame = useRef(0);
+  const onReady = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      frame.current = requestAnimationFrame(() => setReady(true));
+    });
+  }, []);
+  const visible = ready && (focused || reduced) && !leaving;
+  const exit = () => {
+    if (leaving) return;
+    if (reduced || !focused) onClose();
+    else setLeaving(true);
+  };
   useLayoutEffect(() => {
     const panel = dialog.current!;
     const root = document.documentElement;
@@ -49,30 +80,45 @@ export function NestZoneALocalized({ onClose, onOpenCamera }: Props) {
     root.style.overflow = 'hidden';
     panel.showModal();
     return () => {
+      cancelAnimationFrame(frame.current);
       panel.close();
       root.style.overflow = overflow;
     };
   }, []);
 
-  const openDetails = () => startTransition(onOpenCamera);
+  useLayoutEffect(() => {
+    if (reduced) return;
+    if (layer.current && origin.current) positionPush(layer.current, origin.current);
+    // Navigation also completes when CSS animations are disabled.
+    const timer = window.setTimeout(() => {
+      if (leaving) onClose();
+      else setFocused(true);
+    }, leaving ? 720 : 640);
+    return () => window.clearTimeout(timer);
+  }, [origin, reduced, leaving, onClose]);
 
   return (
     <dialog ref={dialog} className={styles.habitat} aria-label="Nest Zone A habitat close-up"
-      onCancel={event => { event.preventDefault(); onClose(); }}>
-      <button type="button" className={styles.back} onClick={onClose}>
+      data-leaving={leaving} data-ready={visible}
+      onCancel={event => { event.preventDefault(); exit(); }}>
+      {!reduced && <div ref={layer} aria-hidden className={styles.push} />}
+      {!ready && !leaving && <span className={styles.loading} role="status">Entering Nest Zone A&hellip;</span>}
+      <button type="button" className={styles.back} onClick={exit}>
         <ArrowLeft size={17} aria-hidden /> Back to Habitat Map
       </button>
-      <HabitatRenderer fallback={<NestAScene mode="habitat" onOpenCamera={openDetails} />}>
-        {onUnavailable => (
-          <>
-            <CoastalHabitat onUnavailable={onUnavailable} onCameraAnchor={placeCamera} />
-            <button type="button" ref={hotspot} hidden className={styles.camera}
-              aria-label="Open CAM 01, Nest Zone A" onClick={openDetails}>
-              <span>CAM 01 &mdash; View Details</span>
-            </button>
-          </>
-        )}
-      </HabitatRenderer>
+      <div className={styles.scene} inert={!visible}>
+        <HabitatRenderer fallback={
+          <div className={styles.fallback} onLoadCapture={event => {
+            if (event.target instanceof HTMLImageElement && event.target.matches('.nest-a-background')) onReady();
+          }} onErrorCapture={onReady}>
+            <NestAScene mode="habitat" />
+          </div>
+        }>
+          {onUnavailable => (
+            <CoastalHabitat localized onReady={onReady} onUnavailable={onUnavailable} />
+          )}
+        </HabitatRenderer>
+      </div>
     </dialog>
   );
 }
