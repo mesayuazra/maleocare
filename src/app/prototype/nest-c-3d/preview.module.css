@@ -1,0 +1,21 @@
+﻿.scene { position: relative; height: 100dvh; background: #28402d; isolation: isolate; }
+.header {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center;
+  justify-content: space-between; padding: clamp(16px, 2.5vw, 36px);
+  background: linear-gradient(#081f1bc4, transparent); color: #fffbe9;
+  pointer-events: none;
+}
+.header h1 { margin: 0; font: 400 clamp(22px, 2.4vw, 38px) Georgia, serif; text-shadow: 0 2px 8px #0b281f; }
+.header a {
+  pointer-events: auto; display: flex; align-items: center; gap: 8px;
+  background: #143e2eed; border: 1px solid #eff8dd99; padding: 0 16px;
+  min-height: 44px; border-radius: 32px; font-size: 13px; font-weight: 700;
+}
+.header a:hover { background: #246548; }
+.still {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: #28402d url('/assets/zones/nest-c-still.webp') center / cover no-repeat;
+  display: grid; justify-items: center; align-items: end; padding: 32px;
+}
+.still span { background: #123328de; border-radius: 24px; color: ivory; padding: 9px 16px; font-size: 13px; }
+.header { z-index: 2; }
