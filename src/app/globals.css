@@ -554,7 +554,7 @@
 .nest-area-hotspot:hover::before,
 .nest-area-hotspot:focus-visible::before { opacity: 1; }
 .nest-area-hotspot:focus-visible { outline: 2px solid #ffe49a; outline-offset: 4px; }
-.nest-zone-a { pointer-events: none; }
+.nest-area-hotspot .nest-zone { pointer-events: none; }
 
 .nest-explore-backdrop {
   position: fixed;
@@ -657,6 +657,17 @@
   box-shadow: none !important;
 }
 
+/* The riverside clearing is smaller than the coastal inlet. */
+.nest-area-hotspot[data-zone="Nest Zone C"] { width: 13%; height: 13%; }
+@media (max-width: 650px) {
+  /* Keep the label inside the portrait crop, just below CAM 03. */
+  .nest-zone-c[data-label-side="left"] b {
+    right: auto;
+    left: calc(100% + 7px);
+    top: calc(50% + 14px);
+  }
+}
+
 /* Prevent ghosting: switch instantly between digging and idle sprites.
    Keep the original 5.4s animation cycle and body bobbing. */
 .nest-a-dig-pose,
@@ -685,9 +696,9 @@
   touch-action: pan-y;
 }
 .terrain .preview :focus-visible { outline: 3px solid #d58c21; outline-offset: 2px; }
-.map-markers-layer :is(.nest-zone b, .hatchery, .nest-zone:not(.nest-zone-a)) { pointer-events: auto; }
+.map-markers-layer :is(.nest-zone b, .hatchery, .nest-zone:not(.nest-zone-a, .nest-zone-c)) { pointer-events: auto; }
 .nest-area-hotspot .nest-zone b { cursor: zoom-in; }
-.map-markers-layer .nest-zone:not(.nest-zone-a):is(:hover, :focus-visible) {
+.map-markers-layer .nest-zone:not(.nest-zone-a, .nest-zone-c):is(:hover, :focus-visible) {
   outline: 2px solid #ffe49a;
   outline-offset: 6px;
 }

@@ -1,17 +1,20 @@
 'use client';
 
+import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { Component, useCallback, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { NestAScene } from './NestAScene';
-import styles from './NestZoneALocalized.module.css';
+import styles from './NestZoneLocalized.module.css';
 
-type Props = { origin: RefObject<HTMLElement | null>; onClose: () => void };
+type Props = { zone: 'A' | 'C'; origin: RefObject<HTMLElement | null>; onClose: () => void };
 
 const CoastalHabitat = dynamic(
   () => import('./NestA3DPrototype').then(module => module.NestA3DPrototype),
   { ssr: false },
 );
+
+const RiversideHabitat = dynamic(() => import('@/app/prototype/nest-c-3d/River'), { ssr: false });
 
 class HabitatRenderer extends Component<{
   children: (onUnavailable: () => void) => ReactNode;
@@ -53,7 +56,7 @@ function positionPush(layer: HTMLElement, marker: HTMLElement) {
   layer.style.setProperty('--push', `translate(${innerWidth / 2 - x}px, ${innerHeight / 2 - y}px) scale(${scale})`);
 }
 
-export function NestZoneALocalized({ origin, onClose }: Props) {
+export function NestZoneLocalized({ zone, origin, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -99,26 +102,32 @@ export function NestZoneALocalized({ origin, onClose }: Props) {
   }, [origin, reduced, leaving, onClose]);
 
   return (
-    <dialog ref={dialog} className={styles.habitat} aria-label="Nest Zone A habitat close-up"
+    <dialog ref={dialog} className={styles.habitat} aria-label={`Nest Zone ${zone} habitat close-up`}
       data-leaving={leaving} data-ready={visible}
       onCancel={event => { event.preventDefault(); exit(); }}>
       {!reduced && <div ref={layer} aria-hidden className={styles.push} />}
-      {!ready && !leaving && <span className={styles.loading} role="status">Entering Nest Zone A&hellip;</span>}
+      {!ready && !leaving && <span className={styles.loading} role="status">Entering Nest Zone {zone}&hellip;</span>}
       <button type="button" className={styles.back} onClick={exit}>
         <ArrowLeft size={17} aria-hidden /> Back to Habitat Map
       </button>
       <div className={styles.scene} inert={!visible}>
-        <HabitatRenderer fallback={
+        <HabitatRenderer fallback={zone === 'C' ? (
+          <Image src="/assets/zones/nest-c-still.webp" alt="Nest Zone C riverside clearing" fill sizes="100vw"
+            style={{ objectFit: 'cover' }} onLoad={onReady} onError={onReady} />
+        ) : (
           <div className={styles.fallback} onLoadCapture={event => {
             if (event.target instanceof HTMLImageElement && event.target.matches('.nest-a-background')) onReady();
           }} onErrorCapture={onReady}>
             <NestAScene mode="habitat" />
           </div>
-        }>
-          {onUnavailable => (
+        )}>
+          {onUnavailable => zone === 'C' ? (
+            <RiversideHabitat ready={onReady} fail={onUnavailable} />
+          ) : (
             <CoastalHabitat localized onReady={onReady} onUnavailable={onUnavailable} />
           )}
         </HabitatRenderer>
+        {zone === 'C' && <span className={styles.title}>Nest Zone C</span>}
       </div>
     </dialog>
   );

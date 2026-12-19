@@ -113,3 +113,15 @@
 }
 
 .back:focus-visible { outline: 3px solid #ffe49a; outline-offset: 3px; }
+
+.title {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px;
+  text-align: right;
+  font: 400 clamp(16px, 2vw, 26px)/44px Georgia, serif;
+  color: #fffbe9;
+  text-shadow: 0 2px 8px #0b281f;
+  background: linear-gradient(#081f1bc4, transparent);
+  pointer-events: none;
+}

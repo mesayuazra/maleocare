@@ -26,7 +26,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await openMap(page);
     const overflow = () => page.evaluate(() => document.documentElement.style.overflow);
     const original = await overflow();
-    const marker = page.locator('.nest-area-hotspot');
+    const marker = page.getByRole('button', { name: /Explore the whole Nest Zone A/ });
     // Wait for ResizeObserver to replace the server's inset placeholder.
     await expect(page.locator('.map-markers-layer')).toHaveAttribute('style', /width:/);
     await expect(page.locator('.map-art')).toHaveJSProperty('complete', true);
@@ -66,7 +66,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
 test('Zone A opens by keyboard and stays exploration-only after resizing', async ({ page }) => {
   await openMap(page);
-  const marker = page.locator('.nest-area-hotspot');
+  const marker = page.getByRole('button', { name: /Explore the whole Nest Zone A/ });
   await marker.focus();
   await page.keyboard.press('Enter');
   const zone = page.locator('dialog');
@@ -83,7 +83,7 @@ test.describe('touch navigation', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   test('zone and camera are separate touch targets without motion', async ({ page }) => {
     await openMap(page);
-    await page.locator('.nest-area-hotspot').tap();
+    await page.getByRole('button', { name: /Explore the whole Nest Zone A/ }).tap();
     await expect(page.locator('dialog')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
     await expect(page.locator('dialog [style*="--push"]')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to Habitat Map' }).tap();

@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Moon, Sun, Bird, Camera, Egg, House, MapPin, RotateCcw, ShieldCheck, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { NestZoneALocalized } from '@/components/habitat/NestZoneALocalized';
+import { NestZoneLocalized } from '@/components/habitat/NestZoneLocalized';
 import { NestAScene } from '@/components/habitat/NestAScene';
 import { RecentEvents } from '@/components/habitat/RecentEvents';
 import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
@@ -144,7 +144,7 @@ function TrackerMarker({ tracker, selected, focused, reducedMotion, onClick }: {
 
 function Map() {
   const router = useRouter();
-  const zoneRef = useRef<HTMLButtonElement>(null);
+  const zoneRef = useRef<HTMLButtonElement | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const [terrainSize, setTerrainSize] = useState({ width: 0, height: 0, desktop: false });
@@ -152,7 +152,7 @@ function Map() {
   const nestZones = panorama ? coastalZones : originalZones;
   const cameraMapPositions = panorama ? coastalCameras : originalCameras;
 
-  const [localizedZone, setLocalizedZone] = useState<'nest-a' | null>(null);
+  const [localizedZone, setLocalizedZone] = useState<'A' | 'C' | null>(null);
   const closeZone = useCallback(() => setLocalizedZone(null), []);
   const zoom = useAtlasStore((state) => state.zoom);
   const pan = useAtlasStore((state) => state.pan);
@@ -307,12 +307,17 @@ function Map() {
             {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
         {focusedSite && <div className="map-focus-card"><span>FOCUSED SITE RECORD</span><b>{focusedSite.name}</b><button aria-label="Clear site focus" onClick={() => clearFocus()}><X size={14}/></button></div>}
         <span className="forest-label forest-one"><MarkerArt kind="forest"/>Jungle Area</span><span className="forest-label forest-two"><MarkerArt kind="forest"/>Jungle Area</span>
-        {nestZones.map(({ name, x, y, side }) => name === 'Nest Zone A' ? (
+        {nestZones.map(({ name, x, y, side }) => name !== 'Nest Zone B' ? (
           <div key={name}>
-            <button ref={zoneRef} type="button" className="nest-area-hotspot" style={{ left: `${x}%`, top: `${y}%` }}
-              aria-label="Explore the whole Nest Zone A sandy nesting area" title="Explore Nest Zone A"
-              onClick={(event) => { event.stopPropagation(); close(); setLocalizedZone('nest-a'); }}>
-              <span data-label-side={side} className="nest-zone nest-zone-a" style={{ left: '50%', top: '50%' }}>
+            <button type="button" className="nest-area-hotspot" data-zone={name} style={{ left: `${x}%`, top: `${y}%` }}
+              aria-label={`Explore the whole ${name} sandy nesting area`} title={`Explore ${name}`}
+              onClick={event => {
+                event.stopPropagation();
+                zoneRef.current = event.currentTarget;
+                close();
+                setLocalizedZone(name === 'Nest Zone C' ? 'C' : 'A');
+              }}>
+              <span data-label-side={side} className={name === 'Nest Zone A' ? 'nest-zone nest-zone-a' : 'nest-zone nest-zone-c'} style={{ left: '50%', top: '50%' }}>
                 <b><MarkerArt kind="nest"/>{name}</b>
               </span>
             </button>
@@ -339,8 +344,8 @@ function Map() {
     </div></div>
 
     <AnimatePresence>
-      {localizedZone === 'nest-a' && (
-        <NestZoneALocalized origin={zoneRef} key="localized-nest-a" onClose={closeZone}/>
+      {localizedZone && (
+        <NestZoneLocalized origin={zoneRef} zone={localizedZone} onClose={closeZone}/>
       )}
     </AnimatePresence>
     <RecentEvents events={historyEvents} onSelect={openEventTarget}/>
