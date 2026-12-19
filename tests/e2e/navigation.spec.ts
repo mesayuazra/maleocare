@@ -14,7 +14,7 @@ test('map marker opens the matching site via camera preview and returns to map',
     await page.goto('/habitat');
     await page.waitForLoadState('networkidle');
     if (index === 0) await page.waitForTimeout(2700);
-    await expect(page.locator('.map-art')).toHaveAttribute('src', /habitat-day\.png/);
+    await expect(page.locator('.map-art')).toHaveAttribute('src', /habitat-panorama\.png/);
     await expect(page.locator('.map-art')).toHaveJSProperty('complete', true);
     expect(await page.locator('.map-art').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: `Open ${site.cam}, ${site.name}` }).click();

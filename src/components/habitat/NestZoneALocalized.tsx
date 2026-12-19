@@ -36,7 +36,8 @@ function positionPush(layer: HTMLElement, marker: HTMLElement) {
   const artwork = marker.closest('.map-markers-layer');
   const image = artwork?.parentElement?.querySelector<HTMLImageElement>('.map-art');
   if (!artwork || !image?.naturalWidth) return;
-  const map = artwork.getBoundingClientRect();
+  // Panoramic scenery extends beyond the original marker coordinate plane.
+  const map = (image.offsetWidth > artwork.clientWidth ? image : artwork).getBoundingClientRect();
   const zone = marker.getBoundingClientRect();
   const x = zone.left + zone.width / 2;
   const y = zone.top + zone.height / 2;

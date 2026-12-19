@@ -98,6 +98,18 @@
 .event-row time{grid-column:3;grid-row:1;margin:1px 0 0;color:#64746b;font-size:7px;line-height:1.25;text-align:right;white-space:normal;overflow-wrap:anywhere}
 .event-row:focus-visible,.site-pin:focus-visible,.tracker-marker:focus-visible,.predator-marker:focus-visible{outline:3px solid #f2c76b;outline-offset:3px}
 @media(min-width:1001px){
+  /* Reflect only the outer scenery behind the map, never its interactive layer. */
+  .map-world::before, .map-world::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: 5.1%;
+    pointer-events: none;
+    background: var(--map-edge, none) no-repeat left center / auto 100%;
+    transform: scaleX(-1);
+  }
+  .map-world::before { right: calc(100% - 1px); }
+  .map-world::after { left: calc(100% - 1px); background-position: right center; }
   .page{min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
   .topbar{height:56px;flex:none;padding:0 clamp(18px,3vw,44px)}
   .intro{flex:none;grid-template-columns:minmax(300px,.85fr) minmax(0,1.8fr);gap:20px;padding:11px 3.4% 10px}
