@@ -67,7 +67,7 @@ const at = (time: string) => `${today}T${time}:00+08:00`;
 export const maleoTrackers: MaleoTracker[] = [
   {
     trackerId: 'ML-001', lifeStage: 'adult', status: 'active', location: 'Western forest corridor',
-    x: 37, y: 40, color: '#73c56d', durationSeconds: 13,
+    x: 37, y: 40, color: '#73c56d', durationSeconds: 16,
     movementLoop: [{ x: 37, y: 40 }, { x: 40, y: 37 }, { x: 44, y: 39 }, { x: 42, y: 43 }, { x: 37, y: 40 }],
     trailPath: 'M 18 52 C 24 46 30 48 36 43 S 43 39 48 36',
     lastObservation: { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: '' },
@@ -79,7 +79,7 @@ export const maleoTrackers: MaleoTracker[] = [
   },
   {
     trackerId: 'ML-002', lifeStage: 'adult', status: 'active', location: 'East forest corridor',
-    x: 72, y: 45, color: '#56bfc6', durationSeconds: 17,
+    x: 72, y: 45, color: '#56bfc6', durationSeconds: 20,
     movementLoop: [{ x: 72, y: 45 }, { x: 75, y: 42 }, { x: 78, y: 44 }, { x: 76, y: 48 }, { x: 72, y: 45 }],
     trailPath: 'M 54 58 C 60 52 66 54 71 49 S 78 45 84 42',
     lastObservation: { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: '' },
@@ -91,17 +91,16 @@ export const maleoTrackers: MaleoTracker[] = [
   },
   {
     trackerId: 'ML-003', lifeStage: 'chick', status: 'active', location: 'Post-hatch corridor',
-    x: 55, y: 70, color: '#d69a37', durationSeconds: 22,
+    x: 76, y: 61, color: '#d69a37', durationSeconds: 22,
     movementLoop: [
-      { x: 55, y: 70 },
-      { x: 56, y: 68 },
-      { x: 59, y: 67 },
-      { x: 61, y: 69 },
-      { x: 60, y: 72 },
-      { x: 57, y: 73 },
-      { x: 55, y: 70 },
+      { x: 76, y: 61 },
+      { x: 75, y: 61.5 },
+      { x: 74, y: 62.5 },
+      { x: 74.5, y: 63 },
+      { x: 75.5, y: 62 },
+      { x: 76, y: 61 },
     ],
-    trailPath: 'M 55 70 C 56 68 59 67 61 69 C 62 71 60 73 57 73 C 55 73 54 71 55 70',
+    trailPath: 'M 76 61 L 75 61.5 74 62.5 74.5 63 75.5 62 Z',
     lastObservation: { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
     movementHistory: [
       { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
@@ -111,9 +110,9 @@ export const maleoTrackers: MaleoTracker[] = [
 
 export const predatorSightings: PredatorSighting[] = [
   {
-    sightingId: 'LIZ-OBS-001', species: 'Monitor lizard · Varanus sp.', location: 'Nest Zone A edge',
-    x: 64, y: 27, lastSeenLabel: '13 min ago', observedAt: at('22:28'), source: 'Observation source not recorded',
-    nearbySite: 'Nest Zone A', risk: 'Review recommended',
+    sightingId: 'LIZ-OBS-001', species: 'Monitor lizard · Varanus sp.', location: 'Nest Zone B edge',
+    x: 89.5, y: 54.8, lastSeenLabel: '13 min ago', observedAt: at('22:28'), source: 'Observation source not recorded',
+    nearbySite: 'Nest Zone B', risk: 'Review recommended',
     riskExplanation: 'Observed near a nesting area. This sighting alone does not confirm an attack or egg loss.',
   },
   {
@@ -127,7 +126,7 @@ export const predatorSightings: PredatorSighting[] = [
 export const seedEvents: FieldEvent[] = [
   {
     eventId: 'EV-PRED-001', category: 'predator', title: 'Monitor lizard sighting', description: 'Observed near a nesting area.',
-    occurredAt: at('22:28'), timeLabel: '13 min ago', location: 'Nest Zone A edge', wildlifeId: 'LIZ-OBS-001',
+    occurredAt: at('22:28'), timeLabel: '13 min ago', location: 'Nest Zone B edge', wildlifeId: 'LIZ-OBS-001',
     status: 'Sighting only · no attack confirmed', source: 'Observation source not recorded', target: { kind: 'predator', sightingId: 'LIZ-OBS-001' },
   },
   {

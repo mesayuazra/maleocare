@@ -33,7 +33,7 @@ const originalCameras: Record<SiteId, { x: number; y: number }> = {
   'site-01': { x: 53, y: 22 }, // At the edge of Nest Zone A, without covering its nesting clearing
   'site-02': { x: 61, y: 38 }, // Above the hatchery buildings, away from ML-002
   'site-03': { x: 39, y: 68 }, // At the edge of Nest Zone C, without covering its nesting clearing
-  'site-04': { x: 69, y: 67 }, // Post-hatch forest corridor
+  'site-04': { x: 64, y: 65 }, // Vegetation beside the Zone B hatch site
 };
 // The wider clearing beneath the new inlet extends from about 38% to 55% east.
 const coastalZones = [
@@ -41,13 +41,10 @@ const coastalZones = [
   originalZones[1], originalZones[2],
 ];
 const coastalCameras = { ...originalCameras, 'site-01': { x: 55, y: 21 } };
-const coastalSightings = predatorSightings.map(sighting =>
-  sighting.sightingId === 'LIZ-OBS-001' ? { ...sighting, x: 57, y: 30 } : sighting,
-);
 // Background-only camera pins are placed on land rather than the river or sea.
 const contextCameras = [
   { x: 15, y: 42 }, { x: 24, y: 85 }, { x: 56, y: 14, coastalX: 61 },
-  { x: 88, y: 40 }, { x: 87, y: 62, coastalX: 84 }, { x: 62, y: 82 },
+  { x: 88, y: 40 }, { x: 62, y: 82 },
 ];
 const cameraLabelSide: Record<SiteId, 'left' | 'right'> = { 'site-01': 'right', 'site-02': 'right', 'site-03': 'right', 'site-04': 'left' };
 const trackerLabelSide: Record<string, 'left' | 'right'> = { 'ML-001': 'right', 'ML-002': 'left', 'ML-003': 'left' };
@@ -152,7 +149,13 @@ function Map() {
   const nestZones = panorama ? coastalZones : originalZones;
   const cameraMapPositions = panorama ? coastalCameras : originalCameras;
 
-  const [localizedZone, setLocalizedZone] = useState<'A' | 'C' | null>(null);
+  const [localizedZone, setLocalizedZone] = useState<'A' | 'B' | 'C' | 'Hatchery' | null>(null);
+  function enterZone(event: React.MouseEvent<HTMLButtonElement>, zone: NonNullable<typeof localizedZone>) {
+    event.stopPropagation();
+    zoneRef.current = event.currentTarget;
+    close();
+    setLocalizedZone(zone);
+  }
   const closeZone = useCallback(() => setLocalizedZone(null), []);
   const zoom = useAtlasStore((state) => state.zoom);
   const pan = useAtlasStore((state) => state.pan);
@@ -311,27 +314,33 @@ function Map() {
           <div key={name}>
             <button type="button" className="nest-area-hotspot" data-zone={name} style={{ left: `${x}%`, top: `${y}%` }}
               aria-label={`Explore the whole ${name} sandy nesting area`} title={`Explore ${name}`}
-              onClick={event => {
-                event.stopPropagation();
-                zoneRef.current = event.currentTarget;
-                close();
-                setLocalizedZone(name === 'Nest Zone C' ? 'C' : 'A');
-              }}>
+              onClick={event => enterZone(event, name === 'Nest Zone C' ? 'C' : 'A')}>
               <span data-label-side={side} className={name === 'Nest Zone A' ? 'nest-zone nest-zone-a' : 'nest-zone nest-zone-c'} style={{ left: '50%', top: '50%' }}>
                 <b><MarkerArt kind="nest"/>{name}</b>
               </span>
             </button>
           </div>
         ) : (
-          <div tabIndex={0} key={name} aria-label={name} data-label-side={side} className="nest-zone" style={{ left: `${x}%`, top: `${y}%` }}><b><MarkerArt kind="nest"/>{name}</b></div>
+          <button type="button" key={name} aria-label={name} className="nest-area-hotspot" data-zone={name}
+            style={{ left: `${x}%`, top: `${y}%` }} onClick={event => enterZone(event, 'B')}>
+            <span className="nest-zone nest-zone-b" data-label-side={side} style={{ left: '50%', top: '50%' }}>
+              <b><MarkerArt kind="nest"/>{name}</b>
+            </span>
+          </button>
         ))}
-        <div tabIndex={0} className="hatchery" style={{ left: '55%', top: '47%' }}><MarkerArt kind="hatchery"/><b>Hatchery</b></div>
+        <div>
+          <button type="button" className="nest-area-hotspot" data-zone="Hatchery"
+            aria-label="Explore Hatchery" title="Explore Hatchery"
+            onClick={event => enterZone(event, 'Hatchery')}>
+            <span className="hatchery"><MarkerArt kind="hatchery"/><b>Hatchery</b></span>
+          </button>
+        </div>
         {contextCameras.map(({ x, y, coastalX }, index) => <span key={index} className="context-camera" aria-hidden="true" style={{ left: `${panorama ? coastalX ?? x : x}%`, top: `${y}%`, pointerEvents: 'none' }}><MarkerArt kind="camera"/></span>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
-        {(panorama ? coastalSightings : predatorSightings).map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
+        {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
           <span className="predator-marker-icon"><MarkerArt kind="warning"/></span><span className="predator-label"><b>Monitor Lizard</b><small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></span>
         </button>)}
-        {sites.map((site) => <button type="button" key={site.id} data-label-side={cameraLabelSide[site.id]} aria-haspopup="dialog" aria-expanded={selectedSite === site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); openPreview(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><MarkerArt kind="camera"/></span><span className="site-pin-label">{site.cam} <small>{site.name}</small></span></button>)}
+        {sites.map((site) => <button type="button" key={site.id} data-label-side={cameraLabelSide[site.id]} aria-haspopup="dialog" aria-expanded={selectedSite === site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); openPreview(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><MarkerArt kind="camera"/></span><span className="site-pin-label">{site.cam}</span></button>)}
         </div>
         <div className="compass" style={panorama && terrainSize.width ? { marginLeft: Math.max(0, (artWidth - terrainSize.width) / 2) } : undefined}>N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
       </div>
