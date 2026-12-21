@@ -3,12 +3,13 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Activity, AlertTriangle, ArrowLeft, ArrowRight, Binoculars, Bird, Camera, Check,
-  ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, CloudSun, Droplets, Egg,
-  Leaf, MapPin, Moon, ShieldCheck, Sun, Thermometer, Wind,
+  ArrowLeft, ArrowRight, Check,
+  ChevronLeft, ChevronRight, CircleCheck,
+  Leaf, Moon, Sun,
 } from 'lucide-react';
 import { predatorSightings } from '@/data/field-records';
 import { sites } from '@/data/cases';
+import { MarkerArt } from '@/components/habitat/MarkerArt';
 import { DetailFeed } from '@/components/habitat/DetailFeed';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
 import { useAtlasStore } from '@/store/useAtlasStore';
@@ -77,8 +78,8 @@ function Timeline({ siteId, pendingDecision }: { siteId: string; pendingDecision
 
   return <section className="timeline-card" aria-labelledby="timeline-title">
     <header className="timeline-head">
-      <div><span className="timeline-icon"><Activity aria-hidden="true"/></span><div><h2 id="timeline-title">{timeline.title}</h2><p>Case milestones and current status</p></div></div>
-      {timeline.badge && <span className="timeline-badge"><Egg aria-hidden="true"/>{timeline.badge}</span>}
+      <div><span className="timeline-icon"><MarkerArt kind="activity"/></span><div><h2 id="timeline-title">{timeline.title}</h2><p>Case milestones and current status</p></div></div>
+      {timeline.badge && <span className="timeline-badge"><MarkerArt kind="nest"/>{timeline.badge}</span>}
     </header>
     <div className="milestone-track" style={{ '--timeline-progress': `${progress}%` } as React.CSSProperties}>
       <div className="milestones" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
@@ -97,12 +98,12 @@ function Timeline({ siteId, pendingDecision }: { siteId: string; pendingDecision
 function EnvironmentPanel({ siteId }: { siteId: keyof typeof environmentBySite }) {
   const readings = environmentBySite[siteId];
   return <article className="detail-card environment-card">
-    <header className="card-title"><span className="card-icon sage"><Leaf aria-hidden="true"/></span><div><h2>Environmental Monitoring</h2></div><span className="stable-badge"><CircleCheck aria-hidden="true"/>Stable</span></header>
+    <header className="card-title"><span className="card-icon sage"><MarkerArt kind="forest"/></span><div><h2>Environmental Monitoring</h2></div><span className="stable-badge"><CircleCheck aria-hidden="true"/>Stable</span></header>
     <div className="sensor-grid">
-      <div className="sensor-chip temperature"><Thermometer/><small>{siteId === 'site-02' ? 'Simulated temp.' : 'Temperature'}</small><b>{readings.temperature}</b></div>
-      <div className="sensor-chip humidity"><Droplets/><small>Humidity</small><b>{readings.humidity}</b></div>
-      <div className="sensor-chip soil"><CloudSun/><small>{readings.soilLabel}</small><b>{readings.soil}</b></div>
-      <div className="sensor-chip wind"><Wind/><small>Wind</small><b>{readings.wind}</b></div>
+      <div className="sensor-chip temperature"><MarkerArt kind="temperature"/><small>{siteId === 'site-02' ? 'Simulated temp.' : 'Temperature'}</small><b>{readings.temperature}</b></div>
+      <div className="sensor-chip humidity"><MarkerArt kind="humidity"/><small>Humidity</small><b>{readings.humidity}</b></div>
+      <div className="sensor-chip soil"><MarkerArt kind="soil"/><small>{readings.soilLabel}</small><b>{readings.soil}</b></div>
+      <div className="sensor-chip wind"><MarkerArt kind="wind"/><small>Wind</small><b>{readings.wind}</b></div>
     </div>
   </article>;
 }
@@ -152,7 +153,7 @@ export default function SitePage({ params, searchParams }: {
 
   return <main className="detail-page">
     <header className="detail-header">
-      <Link className="detail-brand" href={backHref} aria-label="MaleoCare habitat map"><span><Bird aria-hidden="true"/></span><b>MaleoCare</b><i/><small>Habitat Monitoring &amp; Conservation Network</small></Link>
+      <Link className="detail-brand" href={backHref} aria-label="MaleoCare habitat map"><b>MaleoCare</b><i/><small>Habitat Monitoring &amp; Conservation Network</small></Link>
       <strong>by <b>Absolute Cinema</b></strong>
     </header>
     <div className="detail-main">
@@ -161,10 +162,10 @@ export default function SitePage({ params, searchParams }: {
       <section className="detail-heading">
         <div className="detail-title"><div className="detail-eyebrow">SITE DETAIL</div><h1>{site.cam} <span>—</span> {site.name}</h1><p>{summary}</p></div>
         <div className="detail-stats" aria-label="Camera and case status">
-          <div className="summary-card site-summary"><MapPin/><small>SITE</small><b>{site.name}</b></div>
-          <div className="summary-card camera-summary"><Camera/><small>CAMERA</small><b>{site.cam} · simulation</b></div>
-          <div className="summary-card egg-summary"><Egg/><small>{is04 ? 'CHICK STATUS' : 'CASE STATUS'}</small><b>{is01 ? 'No egg found' : is02 ? 'Day 34 · incubation' : is03 ? 'Egg verified' : 'Hatched · Day 93'}</b></div>
-          <div className={`summary-card review-summary ${is03 && !decision ? 'pending' : ''}`}><ShieldCheck/><small>REVIEW STATUS</small><b>{pageStatus}</b></div>
+          <div className="summary-card site-summary"><MarkerArt kind="site"/><small>SITE</small><b>{site.name}</b></div>
+          <div className="summary-card camera-summary"><MarkerArt kind="camera"/><small>CAMERA</small><b>{site.cam} · simulation</b></div>
+          <div className="summary-card egg-summary"><MarkerArt kind={is04 ? "chick" : is01 ? "adult" : "nest"}/><small>{is04 ? 'CHICK STATUS' : 'CASE STATUS'}</small><b>{is01 ? 'No egg found' : is02 ? 'Day 34 · incubation' : is03 ? 'Egg verified' : 'Hatched · Day 93'}</b></div>
+          <div className={`summary-card review-summary ${is03 && !decision ? 'pending' : ''}`}><MarkerArt kind={is03 && !decision ? "review" : "protected"}/><small>REVIEW STATUS</small><b>{pageStatus}</b></div>
         </div>
       </section>
 
@@ -181,16 +182,16 @@ export default function SitePage({ params, searchParams }: {
 
         <aside className="review-stack">
           <article className="detail-card ai-card">
-            <header className="card-title"><span className="card-icon green"><Camera aria-hidden="true"/></span><div><h2>AI Identification</h2><p>{is01 || is03 ? 'Simulated visualization' : 'Candidate observation'}</p></div><span className="sample-pill">Sample</span></header>
+            <header className="card-title"><span className="card-icon green"><MarkerArt kind="camera"/></span><div><h2>AI Identification</h2><p>{is01 || is03 ? 'Simulated visualization' : 'Candidate observation'}</p></div><span className="sample-pill">Sample</span></header>
             <div className="card-body"><b>{is02 ? 'Buried nest environment' : is03 ? 'Possible nesting activity' : is04 ? 'Sulawesi Maleo chick' : 'Sulawesi Maleo'}</b><p>{is03 ? 'Monitored mound. Egg presence confirmed by field inspection.' : site.ai}</p></div>
           </article>
           <article className="detail-card ranger-card">
-            <header className="card-title"><span className="card-icon blue"><Binoculars aria-hidden="true"/></span><div><h2>Ranger Inspection</h2><p>Field record · {is02 ? 'Day 18' : is03 ? 'Day 2' : is04 ? 'Day 93' : 'Day 1'}</p></div><span className="verified-badge"><Check aria-hidden="true"/>Verified</span></header>
+            <header className="card-title"><span className="card-icon blue"><MarkerArt kind="inspection"/></span><div><h2>Ranger Inspection</h2><p>Field record · {is02 ? 'Day 18' : is03 ? 'Day 2' : is04 ? 'Day 93' : 'Day 1'}</p></div><span className="verified-badge"><Check aria-hidden="true"/>Verified</span></header>
             <div className="card-body"><b>{site.verification}</b></div>
           </article>
           <article className={`detail-card specialist-card ${is03 && !decision ? 'specialist-pending' : ''}`}>
-            <header className="card-title"><span className="card-icon amber"><ClipboardCheck aria-hidden="true"/></span><div><h2>Specialist Review</h2><p>{is03 && !decision ? 'Awaiting final decision' : 'Case recommendation'}</p></div><span className={is03 && !decision ? 'pending-badge' : 'verified-badge'}>{is03 && !decision ? 'Pending' : 'Recorded'}</span></header>
-            <div className="reviewer"><ShieldCheck aria-hidden="true"/><b>Dr. Musyafa, M.Sc.</b><span>·</span><span>{decision ? (decision === 'in-situ' ? 'Protect in situ recorded' : 'Hatchery review requested') : is03 ? 'Decision pending' : is02 ? 'Hatchery protection confirmed' : is04 ? 'Post-hatch monitoring active' : 'Continue monitoring'}</span></div>
+            <header className="card-title"><span className="card-icon amber"><MarkerArt kind="field-notes"/></span><div><h2>Specialist Review</h2><p>{is03 && !decision ? 'Awaiting final decision' : 'Case recommendation'}</p></div><span className={is03 && !decision ? 'pending-badge' : 'verified-badge'}>{is03 && !decision ? 'Pending' : 'Recorded'}</span></header>
+            <div className="reviewer"><MarkerArt kind="protected"/><b>Dr. Musyafa, M.Sc.</b><span>·</span><span>{decision ? (decision === 'in-situ' ? 'Protect in situ recorded' : 'Hatchery review requested') : is03 ? 'Decision pending' : is02 ? 'Hatchery protection confirmed' : is04 ? 'Post-hatch monitoring active' : 'Continue monitoring'}</span></div>
             {is03 && !decision && <div className="decision-actions"><button onClick={() => setDecision('in-situ')}><Leaf/>Protect In Situ</button><button onClick={() => setDecision('hatchery')}><ArrowRight/>Review Hatchery</button></div>}
           </article>
           <EnvironmentPanel siteId={site.id}/>
@@ -200,9 +201,9 @@ export default function SitePage({ params, searchParams }: {
       <section className={`detail-lower ${is04 ? 'with-predator' : ''}`}>
         <Timeline siteId={site.id} pendingDecision={!decision}/>
         {is04 && <aside className="predator-watch detail-card">
-          <header className="card-title"><span className="card-icon coral"><AlertTriangle aria-hidden="true"/></span><div><h2>Predator Watch</h2><p>Habitat observations · no attack confirmed</p></div><span className="sighting-count">{predatorSightings.length} records</span></header>
+          <header className="card-title"><span className="card-icon coral"><MarkerArt kind="warning"/></span><div><h2>Predator Watch</h2><p>Habitat observations · no attack confirmed</p></div><span className="sighting-count">{predatorSightings.length} records</span></header>
           <div className="predator-watch-list">{predatorSightings.map((sighting) => <button className="sighting-link" key={sighting.sightingId} onClick={() => openSighting(sighting.sightingId)} aria-label={`Open predator sighting ${sighting.sightingId}, ${sighting.location}`}>
-            <span className="sighting-link-icon"><AlertTriangle aria-hidden="true"/></span><span className="sighting-copy"><b>{sighting.sightingId}</b><small>{sighting.location} · {sighting.lastSeenLabel}</small><small>{sighting.nearbySite} · {sighting.risk}</small></span><ChevronRight aria-hidden="true"/>
+            <span className="sighting-link-icon"><MarkerArt kind="warning"/></span><span className="sighting-copy"><b>{sighting.sightingId}</b><small>{sighting.location} · {sighting.lastSeenLabel}</small><small>{sighting.nearbySite} · {sighting.risk}</small></span><ChevronRight aria-hidden="true"/>
           </button>)}</div>
           <small className="watch-note">Select a record to review its own observation details. Sightings are not evidence of predation.</small>
         </aside>}

@@ -769,6 +769,33 @@
 }
 
 /* Habitat overview field markers */
+.page :is(.stats, .legend, .events, .map-controls) .marker-art {
+  flex: none;
+  filter: drop-shadow(0 1px 0 #fff9de) drop-shadow(0 1px 1px #34241224);
+}
+.page .legend .marker-art,
+.detail-page :is(.summary-card, .card-icon, .timeline-icon) .marker-art {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 0 #fff9de) drop-shadow(0 1px 1px #34241230);
+}
+.page .legend .marker-art {
+  scale: 1.08;
+}
+.events-title > span i {
+  display: grid;
+  place-items: center;
+  width: .65em;
+  height: 1.15em;
+}
+.events-title .marker-art { width: .9em; height: .9em; }
+@media (max-width: 650px) {
+  .events-title > span i { height: 27px; }
+}
+.map-controls button:focus-visible {
+  outline: 2px solid #176544;
+  outline-offset: -3px;
+}
+
 .map-markers-layer {
   --brass: #ecc77f;
   --canopy: linear-gradient(165deg, #306453, #11382f 75%);
@@ -852,6 +879,27 @@
   background: linear-gradient(165deg, #783527, #461f19);
   border-color: #ed996d;
   color: #fff6db;
+}
+
+/* Keep the button anchored and leave the independent beacon running. */
+.map-markers-layer .predator-marker:is(:hover, :focus-visible) .predator-marker-icon {
+  border-color: #ffd7a1;
+  box-shadow: 0 0 0 3px #ff5444, 0 0 0 6px #ea382e55, var(--relief);
+}
+.map-markers-layer .predator-marker:is(:hover, :focus-visible) .predator-label {
+  border-color: #ffd9a7;
+  color: #fff;
+  box-shadow: 0 0 0 2px #ef6752, 0 5px 12px #46120fcc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-markers-layer .predator-marker > span {
+    transition: translate 200ms ease-out, scale 200ms ease-out,
+      border-color 200ms ease-out, box-shadow 200ms ease-out, color 200ms ease-out;
+  }
+  .map-markers-layer .predator-marker:is(:hover, :focus-visible) > span {
+    translate: 0 -5px;
+    scale: 1.05;
+  }
 }
 
 

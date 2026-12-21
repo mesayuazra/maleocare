@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Activity, AlertTriangle, ArrowRight, Bird, Camera, Egg, MapPin, X } from 'lucide-react';
+import { ArrowRight, MapPin, X } from 'lucide-react';
+import { MarkerArt } from './MarkerArt';
 import { AnimatePresence, motion } from 'motion/react';
 import type { EventCategory, FieldEvent } from '@/data/field-records';
 
@@ -11,10 +12,8 @@ const filters: Array<{ id: 'all' | EventCategory; label: string }> = [
 ];
 
 function EventGlyph({ category }: { category: EventCategory }) {
-  if (category === 'maleo') return <Bird aria-hidden="true"/>;
-  if (category === 'predator') return <AlertTriangle aria-hidden="true"/>;
-  if (category === 'nest') return <Egg aria-hidden="true"/>;
-  return <Activity aria-hidden="true"/>;
+  const motifs = { maleo: 'adult', predator: 'warning', nest: 'nest', system: 'activity' } as const;
+  return <MarkerArt kind={motifs[category]}/>;
 }
 
 function eventLinkText(event: FieldEvent) {
@@ -75,7 +74,7 @@ export function RecentEvents({ events, onSelect }: { events: FieldEvent[]; onSel
   return <>
     <aside className="events" aria-labelledby="recent-events-heading">
       <div className="events-title">
-        <span><i aria-hidden="true">ϟ</i><b id="recent-events-heading">Recent Events</b></span>
+        <span><i aria-hidden="true"><MarkerArt kind="activity"/></i><b id="recent-events-heading">Recent Events</b></span>
         <button className="events-view-all" onClick={openHistory}>View All <ArrowRight size={15}/></button>
       </div>
       <div className="recent-event-list">
@@ -90,14 +89,14 @@ export function RecentEvents({ events, onSelect }: { events: FieldEvent[]; onSel
     <AnimatePresence>
       {historyOpen && <motion.div className="events-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
         <motion.section className="events-dialog" role="dialog" aria-modal="true" aria-labelledby="events-dialog-title" initial={{ opacity: 0, y: 18, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: .98 }}>
-          <header className="events-dialog-heading"><div><span className="events-bolt">ϟ</span><div><h2 id="events-dialog-title">Recent Events <span>— All Activity</span></h2><p>Recorded habitat observations and local actions</p></div></div><button ref={closeRef} className="events-close" aria-label="Close event history" onClick={() => setHistoryOpen(false)}><X/></button></header>
+          <header className="events-dialog-heading"><div><span className="events-bolt"><MarkerArt kind="activity" size={20}/></span><div><h2 id="events-dialog-title">Recent Events <span>— All Activity</span></h2><p>Recorded habitat observations and local actions</p></div></div><button ref={closeRef} className="events-close" aria-label="Close event history" onClick={() => setHistoryOpen(false)}><X/></button></header>
           <div className="event-filters" aria-label="Filter events by type">
             {filters.map((item) => <button key={item.id} aria-pressed={category === item.id} className={category === item.id ? 'active' : ''} onClick={() => setCategory(item.id)}>{item.label}<span>{item.id === 'all' ? events.length : events.filter((event) => event.category === item.id).length}</span></button>)}
           </div>
           <div className="events-scroll" role="list" aria-label={`${filtered.length} events`}>
             {filtered.map((event) => <button role="listitem" key={event.eventId} className={`history-event ${event.category}`} onClick={() => selectEvent(event)}>
               <span className="history-event-icon"><EventGlyph category={event.category}/></span>
-              <span className="history-event-content"><b>{event.title}</b><span>{event.description}</span><small><MapPin size={12}/>{event.location}{event.wildlifeId ? ` · ${event.wildlifeId}` : ''}</small><small><Camera size={12}/>{event.source}{event.sourceCameraId ? ` · ${event.sourceCameraId}` : ''}</small>{event.status && <small className="history-status">Status · {event.status}</small>}</span>
+              <span className="history-event-content"><b>{event.title}</b><span>{event.description}</span><small><MapPin size={12}/>{event.location}{event.wildlifeId ? ` · ${event.wildlifeId}` : ''}</small><small><MarkerArt kind="camera" size={12}/>{event.source}{event.sourceCameraId ? ` · ${event.sourceCameraId}` : ''}</small>{event.status && <small className="history-status">Status · {event.status}</small>}</span>
               <span className="history-event-time"><time dateTime={event.occurredAt}>{event.timeLabel}</time><ArrowRight size={17}/></span>
             </button>)}
             {filtered.length === 0 && <p className="events-empty">No events in this category.</p>}
