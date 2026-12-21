@@ -6,7 +6,7 @@ import { DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureL
 import { carpentry, clearing, beds } from './geometry';
 import { Equipment } from './Equipment';
 
-type Props = { ready: () => void; fail: () => void; cameraPreview?: boolean };
+type Props = { cameraRig?: React.ReactNode; ready: () => void; fail: () => void; cameraPreview?: boolean };
 const assets = ['sand','stone','bark','leaves'].map(name => '/assets/zones/nest-a-3d/'+name+'.webp')
   .concat('/assets/zones/hatchery/teak.webp','/assets/zones/nest-a/background.png');
 
@@ -158,5 +158,6 @@ export default function Facility(props:Props) {
   return <Canvas frameloop="demand" dpr={[1,1.35]} shadows="percentage" gl={{antialias:true}}
     camera={{near:.15,far:100}} onCreated={({gl})=>{gl.debug.onShaderError=fail;}}>
     <Shelter {...props}/>
+    {props.cameraRig}
   </Canvas>;
 }

@@ -142,7 +142,7 @@ export function MaleoPair({ terrain, sand, animate, diggingOnly }: { terrain: Bu
         }} />
       </mesh>
       {birds.map(bird => (
-        <mesh key={bird.geometry.uuid} geometry={bird.geometry} frustumCulled={false}>
+        <mesh name={bird === birds[0] ? "digging-maleo" : "walking-maleo"} key={bird.geometry.uuid} geometry={bird.geometry} frustumCulled={false}>
           <meshBasicMaterial map={texture} side={DoubleSide} alphaTest={0.32} alphaToCoverage color="#fff3df" toneMapped={false} />
         </mesh>
       ))}

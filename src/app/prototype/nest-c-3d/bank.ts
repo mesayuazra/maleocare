@@ -11,6 +11,7 @@ export function riverBank() {
   const meshes = makeCoast();
   meshes.hills.dispose();
   const { terrain, wood, foliage, stones, litter, flowers } = meshes;
+  const moundVertices: number[] = [];
   for (const geometry of [terrain, stones, foliage, wood, litter, flowers]) {
     const { position, color } = geometry.attributes;
     for (let i = 0; i < position.count; i++) {
@@ -28,6 +29,7 @@ export function riverBank() {
           const rim = .21 * Math.exp(-11 * (r - .83) ** 2);
           const hollow = .30 * Math.exp(-4 * r * r);
           const radius = r + .04 * Math.sin(5 * dx + 3 * dz) + .025 * Math.sin(9 * dz);
+          if (radius <= 1.08) moundVertices.push(i);
           const mound = .49 * (1 - MathUtils.smoothstep(radius, .08, 1.22));
           const seam = Math.exp(-36 * (radius - 1.08) ** 2);
           surface += hollow - rim + mound - .048 * seam;
@@ -48,6 +50,7 @@ export function riverBank() {
     }
     if (geometry === terrain) geometry.computeVertexNormals();
   }
+  terrain.userData.moundVertices = moundVertices;
   const reeds = undergrowth();
   const canopy = mergeGeometries([foliage,reeds]);
   foliage.dispose();

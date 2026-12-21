@@ -90,6 +90,7 @@ type SceneProps = {
   onUnavailable: () => void;
   onReady?: () => void;
   localized?: boolean;
+  cameraRig?: React.ReactNode;
   diggingOnly?: boolean;
 };
 
@@ -259,7 +260,7 @@ function Coast({ animate, onUnavailable, onReady, localized, diggingOnly }: Scen
   );
 }
 
-export function NestA3DPrototype({ onUnavailable, onReady, localized, diggingOnly }: SceneProps) {
+export function NestA3DPrototype({ cameraRig, onUnavailable, onReady, localized, diggingOnly }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const animate = useAmbientMotion(host);
   const [supported] = useState(() => {
@@ -287,6 +288,7 @@ export function NestA3DPrototype({ onUnavailable, onReady, localized, diggingOnl
         }}
       >
         <Coast onReady={onReady} animate={animate} onUnavailable={onUnavailable} localized={localized} diggingOnly={diggingOnly} />
+        {cameraRig}
       </Canvas>
     </div>
   );

@@ -6,7 +6,7 @@ import { DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureL
 import { Clearing } from './Clearing';
 import { riverBank, vertex, water } from './bank';
 
-type Props = { ready: () => void; fail: () => void };
+type Props = { cameraRig?: React.ReactNode; ready: () => void; fail: () => void };
 const files = ['sand','stone','bark','leaves'].map(n => '/assets/zones/nest-a-3d/'+n+'.webp')
   .concat('/assets/zones/nest-a/background.png');
 
@@ -164,5 +164,6 @@ export default function River(props: Props) {
   return <Canvas frameloop="demand" dpr={[1,1.35]} shadows="percentage"
     gl={{ antialias:true }} camera={{ near:.2, far:100 }} onCreated={({gl}) => { gl.debug.onShaderError = props.fail; }}>
     <Bend {...props} />
+    {props.cameraRig}
   </Canvas>;
 }

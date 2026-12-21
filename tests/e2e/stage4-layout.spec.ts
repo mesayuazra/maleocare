@@ -103,8 +103,8 @@ test('CAM 04 predator watch opens the matching observation and infrared controls
   await expect(page.locator('.predator-dialog-heading')).toContainText('LIZ-OBS-001');
   await page.getByRole('button', { name: 'Close predator sighting' }).click();
   await page.getByRole('button', { name: 'Night (IR)' }).click();
-  await expect(page.locator('.detail-feed img')).toHaveAttribute('src', /cam04-night\.webp/);
-  const before = await page.locator('.detail-feed img').getAttribute('style');
+  await expect(page.locator('.detail-feed [data-zone-feed]')).toHaveAttribute('data-ir', 'true');
+  const before = await page.locator('.detail-feed [data-zone-feed]').getAttribute('style');
   await page.getByRole('button', { name: 'Pan camera right' }).click();
-  await expect(page.locator('.detail-feed img')).not.toHaveAttribute('style', before ?? '');
+  await expect(page.locator('.detail-feed [data-zone-feed]')).not.toHaveAttribute('style', before ?? '');
 });

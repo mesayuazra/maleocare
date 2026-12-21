@@ -2,15 +2,8 @@
 
 import Image from 'next/image';
 import { useCallback, useState } from 'react';
-import type { Site, SiteId } from '@/data/cases';
-import { HabitatScene, type HabitatZone } from './HabitatScene';
-
-const zones = {
-  'site-01': 'A',
-  'site-02': 'Hatchery',
-  'site-03': 'C',
-  'site-04': 'B',
-} satisfies Record<SiteId, HabitatZone>;
+import type { Site } from '@/data/cases';
+import { HabitatScene, cameraZones } from './HabitatScene';
 
 type Props = { site: Site; pan: number; night: boolean; reduced: boolean };
 
@@ -18,7 +11,7 @@ export function CameraFeed({ site, pan, night, reduced }: Props) {
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const onFailure = useCallback(() => setReady(false), []);
-  const zone = zones[site.id];
+  const zone = cameraZones[site.id];
   // Keep the native composition at centre. Add just enough overscan when panning.
   const transform = `translateX(${pan * 7}%) scale(${1 + Math.abs(pan) * .14})`;
   return (

@@ -1,7 +1,6 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   Activity, AlertTriangle, ArrowLeft, ArrowRight, Binoculars, Bird, Camera, Check,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { predatorSightings } from '@/data/field-records';
 import { sites } from '@/data/cases';
-import { NestAScene } from '@/components/habitat/NestAScene';
+import { DetailFeed } from '@/components/habitat/DetailFeed';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
 import { useAtlasStore } from '@/store/useAtlasStore';
 import './site.css';
@@ -100,7 +99,7 @@ function EnvironmentPanel({ siteId }: { siteId: keyof typeof environmentBySite }
   return <article className="detail-card environment-card">
     <header className="card-title"><span className="card-icon sage"><Leaf aria-hidden="true"/></span><div><h2>Environmental Monitoring</h2></div><span className="stable-badge"><CircleCheck aria-hidden="true"/>Stable</span></header>
     <div className="sensor-grid">
-      <div className="sensor-chip temperature"><Thermometer/><small>Temperature</small><b>{readings.temperature}</b></div>
+      <div className="sensor-chip temperature"><Thermometer/><small>{siteId === 'site-02' ? 'Simulated temp.' : 'Temperature'}</small><b>{readings.temperature}</b></div>
       <div className="sensor-chip humidity"><Droplets/><small>Humidity</small><b>{readings.humidity}</b></div>
       <div className="sensor-chip soil"><CloudSun/><small>{readings.soilLabel}</small><b>{readings.soil}</b></div>
       <div className="sensor-chip wind"><Wind/><small>Wind</small><b>{readings.wind}</b></div>
@@ -108,7 +107,10 @@ function EnvironmentPanel({ siteId }: { siteId: keyof typeof environmentBySite }
   </article>;
 }
 
-export default function SitePage({ params }: { params: Promise<{ siteId: string }> }) {
+export default function SitePage({ params, searchParams }: {
+  params: Promise<{ siteId: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
   const { siteId } = use(params);
   const site = sites.find((item) => item.id === siteId);
   const views = useAtlasStore((state) => state.cameraViews);
@@ -120,12 +122,11 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
   const alertSentSightingIds = useAtlasStore((state) => state.alertSentSightingIds);
   const sendRangerAlert = useAtlasStore((state) => state.sendRangerAlert);
   const [decision, setDecision] = useState<'in-situ' | 'hatchery' | null>(null);
-  const [fromNestA, setFromNestA] = useState(false);
+  const fromNestA = use(searchParams).from === 'nest-a';
   const view = site ? views[site.id] ?? { night: false, pan: 0 } : { night: false, pan: 0 };
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    setFromNestA(query.get('from') === 'nest-a');
     if (query.get('restore') === '1') {
       try {
         const saved = sessionStorage.getItem('maleocare-map-state');
@@ -161,7 +162,7 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
         <div className="detail-title"><div className="detail-eyebrow">SITE DETAIL</div><h1>{site.cam} <span>—</span> {site.name}</h1><p>{summary}</p></div>
         <div className="detail-stats" aria-label="Camera and case status">
           <div className="summary-card site-summary"><MapPin/><small>SITE</small><b>{site.name}</b></div>
-          <div className="summary-card camera-summary"><Camera/><small>CAMERA</small><b>{site.cam} · {is01 ? 'animated sample' : 'sample stills'}</b></div>
+          <div className="summary-card camera-summary"><Camera/><small>CAMERA</small><b>{site.cam} · simulation</b></div>
           <div className="summary-card egg-summary"><Egg/><small>{is04 ? 'CHICK STATUS' : 'CASE STATUS'}</small><b>{is01 ? 'No egg found' : is02 ? 'Day 34 · incubation' : is03 ? 'Egg verified' : 'Hatched · Day 93'}</b></div>
           <div className={`summary-card review-summary ${is03 && !decision ? 'pending' : ''}`}><ShieldCheck/><small>REVIEW STATUS</small><b>{pageStatus}</b></div>
         </div>
@@ -169,12 +170,7 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
 
       <section className="detail-grid" aria-label="Camera and review panels">
         <div className={`detail-feed ${view.night ? 'ir' : ''}`}>
-          {is01 ? (
-            <NestAScene mode="camera" night={view.night} pan={view.pan}/>
-          ) : (
-            <Image src={view.night ? site.nightScene : site.scene} alt={`${site.cam} ${view.night ? 'night infrared' : 'day'} sample camera view`} fill preload sizes="(max-width: 900px) 100vw, 62vw" style={{ objectFit: 'cover', transform: `scale(1.06) translateX(${view.pan * 2}%)`, transition: 'transform .45s ease' }}/>
-          )}
-          <div className="feed-stamp"><span className="sample-dot"/><b>{is01 ? 'ANIMATED SAMPLE' : 'SAMPLE STILL'}</b><span>{site.cam} · {site.name}</span></div>
+          <DetailFeed key={site.id} site={site} pan={view.pan} night={view.night} />
           <div className="detail-toggle" role="group" aria-label="Camera lighting mode">
             <button aria-pressed={!view.night} className={!view.night ? 'chosen' : ''} onClick={() => setView(site.id, { night: false })}><Sun/>Day</button>
             <button aria-pressed={view.night} className={view.night ? 'chosen' : ''} onClick={() => setView(site.id, { night: true })}><Moon/>Night (IR)</button>
@@ -185,8 +181,8 @@ export default function SitePage({ params }: { params: Promise<{ siteId: string 
 
         <aside className="review-stack">
           <article className="detail-card ai-card">
-            <header className="card-title"><span className="card-icon green"><Camera aria-hidden="true"/></span><div><h2>AI Identification</h2><p>Candidate observation</p></div><span className="sample-pill">Sample</span></header>
-            <div className="card-body"><b>{is02 ? 'Buried nest environment' : is03 ? 'Possible nesting activity' : is04 ? 'Sulawesi Maleo chick' : 'Sulawesi Maleo'}</b><p>{site.ai}</p></div>
+            <header className="card-title"><span className="card-icon green"><Camera aria-hidden="true"/></span><div><h2>AI Identification</h2><p>{is01 || is03 ? 'Simulated visualization' : 'Candidate observation'}</p></div><span className="sample-pill">Sample</span></header>
+            <div className="card-body"><b>{is02 ? 'Buried nest environment' : is03 ? 'Possible nesting activity' : is04 ? 'Sulawesi Maleo chick' : 'Sulawesi Maleo'}</b><p>{is03 ? 'Monitored mound. Egg presence confirmed by field inspection.' : site.ai}</p></div>
           </article>
           <article className="detail-card ranger-card">
             <header className="card-title"><span className="card-icon blue"><Binoculars aria-hidden="true"/></span><div><h2>Ranger Inspection</h2><p>Field record · {is02 ? 'Day 18' : is03 ? 'Day 2' : is04 ? 'Day 93' : 'Day 1'}</p></div><span className="verified-badge"><Check aria-hidden="true"/>Verified</span></header>

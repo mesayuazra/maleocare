@@ -57,7 +57,7 @@ export function Clearing({ ground, sand, clock }: {
     });
   });
   return <>
-    <mesh geometry={ground} receiveShadow>
+    <mesh name="nest-terrain" geometry={ground} receiveShadow>
       <meshStandardMaterial vertexColors map={sand} roughness={1} onBeforeCompile={s => {
         s.uniforms.track = { value: shade };
         s.vertexShader = 'varying vec2 groundXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngroundXZ = position.xz;');

@@ -1,0 +1,56 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+  transition: transform .45s ease;
+}
+.scene[data-state="ready"] { opacity: 1; }
+
+/* Luminance remapping keeps texture and motion visible in simulated IR. */
+.scene[data-ir="true"] {
+  filter: grayscale(1) contrast(1.16) brightness(.72) sepia(.5) hue-rotate(68deg) saturate(1.55);
+}
+.scene[data-ir="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 32%, #00160ecc 110%);
+}
+
+.detection {
+  --stroke: linear-gradient(#71ffa1 0 0);
+  --arm: clamp(9px, 1vw, 16px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    var(--stroke) left top, var(--stroke) right top,
+    var(--stroke) left bottom, var(--stroke) right bottom,
+    var(--stroke) left top, var(--stroke) right top,
+    var(--stroke) left bottom, var(--stroke) right bottom;
+  background-size:
+    var(--arm) 2px, var(--arm) 2px, var(--arm) 2px, var(--arm) 2px,
+    2px var(--arm), 2px var(--arm), 2px var(--arm), 2px var(--arm);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 1px #003817) drop-shadow(0 0 3px #40ff894a);
+}
+.detection[data-active="false"] { visibility: hidden; }
+.detection span {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #c2ffd1;
+  background: #082e20ed;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font: 600 clamp(10px, .85vw, 13px)/1.25 Arial, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene { transition: none; }
+}

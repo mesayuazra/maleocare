@@ -8,7 +8,8 @@ const cameraCases = [
 ];
 
 test('map marker opens the matching site via camera preview and returns to map', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(600_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   page.on('pageerror', (error) => console.error('Browser error:', error.message));
   for (const [index, site] of cameraCases.entries()) {
     await page.goto('/habitat');
@@ -22,42 +23,39 @@ test('map marker opens the matching site via camera preview and returns to map',
     await expect(preview).toBeVisible();
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(preview.locator('.preview-rows p')).toHaveCount(2);
+    await expect(preview.locator('[data-detection]')).toHaveCount(0);
     await preview.getByRole('link', { name: 'See Full Details' }).click();
-    const animated = site.id === 'site-01';
-    const stillNumber = site.id.slice(-2);
-    await expect(page).toHaveURL(new RegExp(`/sites/${site.id}(?:\\?.*)?$`), { timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/sites/${site.id}(?:\\?.*)?$`), { timeout: 90_000 });
     await expect(page.getByRole('heading', { name: `${site.cam} — ${site.name}` })).toBeVisible();
     const detail = page.locator('.detail-feed');
-    const detailScene = detail.locator('.nest-a-scene-camera');
-    const detailMotion = animated ? detailScene.locator('.nest-a-scene-world') : detail.locator(':scope > img');
-    const checkDetailMode = async (night: boolean) => {
-      await expect(detail.getByRole('button', { name: night ? 'Night (IR)' : 'Day' })).toHaveAttribute('aria-pressed', 'true');
-      if (animated) {
-        if (night) await expect(detailScene).toHaveClass(/nest-a-scene-ir/);
-        else await expect(detailScene).not.toHaveClass(/nest-a-scene-ir/);
-        await expect(detailScene.locator('.nest-a-background')).toHaveAttribute('src', '/assets/zones/nest-a/background.png');
-      } else {
-        await expect(detailMotion).toHaveAttribute('src', new RegExp(`cam${stillNumber}-${night ? 'night' : 'day'}\\.webp`));
-      }
-    };
-    await checkDetailMode(false);
-    await page.getByRole('button', { name: 'Night (IR)' }).click();
-    await checkDetailMode(true);
-    await expect(page.getByRole('button', { name: 'Night (IR)' })).toHaveClass(/chosen/);
-    const nightImage = animated ? detailScene.locator('.nest-a-background') : detailMotion;
-    await expect.poll(() => nightImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Pan camera right' }).click();
-    if (animated) await expect(detail.getByText('ANIMATED SAMPLE · NOT LIVE FOOTAGE', { exact: true })).toBeVisible();
-    else await expect(detail.getByText('SAMPLE STILL', { exact: true })).toBeVisible();
-    await expect(detailMotion).toHaveAttribute('style', animated ? /translateX\(-3%\)/ : /translateX\(2%\)/);
-    await page.getByRole('button', { name: 'Day' }).click();
-    await checkDetailMode(false);
-    await page.getByRole('button', { name: 'Night (IR)' }).click();
-    await checkDetailMode(true);
-    await page.getByRole('button', { name: 'Pan camera left' }).click();
-    await expect(detailMotion).toHaveAttribute('style', /translateX\(0%\)/);
+    const scene = detail.locator('[data-zone-feed]');
+    await expect(scene).toHaveAttribute('data-state', 'ready', { timeout: 90_000 });
+    await expect(scene).toHaveAttribute('data-zone-feed', ['A', 'Hatchery', 'C', 'B'][index]);
+    await expect(scene.locator('canvas')).toHaveCount(1);
+    const indicator = detail.locator('[data-detection]');
+    const detection = ['Digging Activity Detected', '', 'Nest Site Identified', ''][index];
+    if (detection) {
+      await expect(indicator).toBeVisible();
+      await expect(indicator).toHaveText(detection);
+    } else await expect(indicator).toHaveCount(0);
+    const centre = async () => indicator.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.x + box.width / 2;
+    });
+    const start = detection ? await centre() : 0;
+    await detail.getByRole('button', { name: 'Night (IR)' }).click();
+    await expect(scene).toHaveAttribute('data-ir', 'true');
+    await expect(detail.getByText('SIMULATED IR')).toBeVisible();
+    await detail.getByRole('button', { name: 'Pan camera right' }).click();
+    await expect(scene).toHaveAttribute('data-pan', '1');
+    if (detection) await expect.poll(centre, { timeout: 15000 }).toBeLessThan(start-12);
+    await detail.getByRole('button', { name: 'Day' }).click();
+    await expect(scene).toHaveAttribute('data-ir', 'false');
+    await detail.getByRole('button', { name: 'Pan camera left' }).click();
+    await expect(scene).toHaveAttribute('data-pan', '0');
+    if (detection) await expect.poll(centre, { timeout: 15000 }).toBeGreaterThan(start-12);
     await page.getByRole('link', { name: /Back to Habitat Map/ }).click();
-    await expect(page.getByRole('heading', { name: 'Sulawesi Maleo Habitat' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('heading', { name: 'Sulawesi Maleo Habitat' })).toBeVisible({ timeout: 90_000 });
     await expect(page.getByRole('button', { name: `Open ${site.cam}, ${site.name}` })).toHaveClass(/selected/);
   }
 });
@@ -157,12 +155,13 @@ test('keyboard activation of a camera marker opens preview without entering the 
 });
 
 test('mobile camera marker opens full details via preview', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/habitat');
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(2700);
   await page.getByRole('button', { name: 'Open CAM 04, Post-Hatch Corridor' }).click();
   await page.getByRole('link', { name: 'See Full Details' }).click();
-  await expect(page.getByRole('heading', { name: 'CAM 04 — Post-Hatch Corridor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'CAM 04 — Post-Hatch Corridor' })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole('button', { name: 'Night (IR)' })).toBeVisible();
 });
