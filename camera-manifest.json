@@ -1,0 +1,38 @@
+[
+  {
+    "id": "CAM01",
+    "site": "nest-zone-a",
+    "scenario": "Maleo digging; no egg found",
+    "daySrc": "/images/cameras/cam01-day.webp",
+    "nightSrc": "/images/cameras/cam01-night.webp",
+    "mediaType": "still-image",
+    "hardwareConnected": false
+  },
+  {
+    "id": "CAM02",
+    "site": "hatchery-zone",
+    "scenario": "Buried egg protected in hatchery",
+    "daySrc": "/images/cameras/cam02-day.webp",
+    "nightSrc": "/images/cameras/cam02-night.webp",
+    "mediaType": "still-image",
+    "hardwareConnected": false
+  },
+  {
+    "id": "CAM03",
+    "site": "nest-zone-c",
+    "scenario": "Buried egg; specialist decision pending",
+    "daySrc": "/images/cameras/cam03-day.webp",
+    "nightSrc": "/images/cameras/cam03-night.webp",
+    "mediaType": "still-image",
+    "hardwareConnected": false
+  },
+  {
+    "id": "CAM04",
+    "site": "nest-zone-d",
+    "scenario": "Maleo chick; discreet conceptual neck tag",
+    "daySrc": "/images/cameras/cam04-day.webp",
+    "nightSrc": "/images/cameras/cam04-night.webp",
+    "mediaType": "still-image",
+    "hardwareConnected": false
+  }
+]

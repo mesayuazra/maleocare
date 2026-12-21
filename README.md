@@ -1,42 +1,37 @@
-# MaleoCare — Absolute Cinema Edition
+# MaleoCare · Wildlife Field Atlas
 
-A responsive Maleo nesting-ground protection website designed by **Absolute Cinema** for the FIRST LEGO League 2026–2027 innovation project.
+MaleoCare is a conservation presentation app by Absolute Cinema. It demonstrates the path from wildlife observation to ranger verification and specialist protection review. It is a local sample scenario, not a connected monitoring system.
 
-## Open it
+## Run locally
 
-**Option A — easiest:** Open `MaleoCare-Absolute-Cinema-SingleFile.html` in Chrome, Edge, or Firefox. Everything is embedded in the file and works offline.
+Use Node.js 20.9 or newer and npm. In PowerShell from this folder:
 
-**Option B — edit in VS Code:** Open this folder in VS Code and start `index.html` with the Live Server extension. All files are plain HTML, CSS, and vanilla JavaScript. No npm, React, or internet connection is required.
+```powershell
+npm install
+npm run dev
+```
 
-## Website guide
+Open `http://localhost:3000`. Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, and `npm run build` for verification. E2E uses the installed Microsoft Edge channel. To capture current desktop and mobile visual checkpoints, start the server and run `node tests/capture-visuals.mjs`.
 
-1. **Opening animation:** The first screen shows the MaleoCare logo, a Maleo wildlife illustration, and **Absolute Cinema**. Click **Enter MaleoCare** to hear a brief synthesized wing-flutter sound before the main page opens. **Skip introduction** enters silently. There is no ongoing sound or sound button on the main website. Modern browser audio rules require a visitor click before sound can play.
-2. **Network map:** Select one of four numbered nest-zone cameras. Six additional camera icons are displayed on the habitat map as monitoring positions.
-3. **Camera 01:** Observe Maleo digging behaviour and compare an alternative bird classification. A ranger has found no egg.
-4. **Camera 02:** Follow a protected egg in the hatchery. Trigger a sensor deviation, assign an inspection, and confirm the ranger's sensor check.
-5. **Camera 03:** Examine inspection factors (human disturbance, predator signs, site readings and patrol availability). See how conservation guidance changes; request hatchery review or document an authorized in-situ plan. A specialist assessment note and approval checkbox are required to record a decision.
-6. **Camera 04:** Replay the case at Days 0, 30, 60 and 90 and record a post-hatching habitat check.
-7. **About MaleoCare (i):** Review the project identity and reset case status for another presentation.
+## Walkthrough
 
-All case changes are saved locally in browser `localStorage` and can be reset from the About panel.
+1. First visit shows the branded circular splash for about two seconds, then opens the habitat map. The splash is remembered for the browser session; direct site links open directly.
+2. Select one of the four primary camera markers for its compact on-map preview. Use the arrow buttons and Day / Night (IR) switch, then open **See Full Details**.
+3. Use **Back to Habitat Map** to return to the map and its selected camera. Camera pan and lighting are held in the in-app state.
+4. CAM 01 is monitoring after no egg was found; CAM 02 shows a secured buried nest at Day 34; CAM 03 awaits a specialist decision; CAM 04 follows a hatched chick and a possible predator proximity observation.
+5. Pan by dragging, zoom with the controls or wheel, select Maleo markers, and use Recent Events to open a related camera case.
 
-## Source structure
+## Data and deployment limits
 
-- `index.html` — website markup and navigation
-- `styles.css` — base layout and components
-- `theme.css` — revised Absolute Cinema visual theme, Maleo colours and splash-screen styling
-- `app.js` — four case flows, ranger/specialist controls, camera illustration states and opening sound
-- `assets/habitat-map.svg` — illustrated forest, nesting ground, hatchery and waterway overview
-- `assets/camera-01.svg` to `camera-04.svg` and `camera-01-other.svg` — animated camera-scene artwork
-- `assets/maleo-hero.webp` — generated Maleo-themed editorial artwork used in the opening and homepage
-- `MaleoCare-Absolute-Cinema-SingleFile.html` — all CSS/JS/images embedded for easy offline access
+KPI records, movement tracks, case evidence, camera views, and environmental readings are deterministic illustrative sample data. Camera scenes are authored SVG illustrations with simple local motion; the night views are simulated infrared styling. No camera, sensor, AI model, GPS location, or tracker is connected. Map locations are schematic. The chick tracker is a visual concept only and is not a welfare-validated recommendation. The specialist name is example scenario content.
 
-## Important before deployment
+Do not describe sample footage, tracking, or predictions as live field evidence. Real installations, nest handling, hatchery decisions, and infrared equipment require authorised conservation specialists, permits, and welfare review. No camera credentials or exact nest coordinates are included in the public assets.
 
-This front end is built for a conservation innovation concept presentation. Camera scenes, AI identification percentages, environmental measurements, conservation case records, and remote sensors are **simulated**, not connected to real surveillance equipment or machine learning. The illustration of a Maleo is generated artwork, not a documentary photograph. These technical notes are kept outside the visitor-facing interface as requested.
+## Project files
 
-To make this a live conservation system, replace the case data with an authenticated backend, integrate tested field cameras and sensors, train and validate the AI model with qualified experts, and implement role-based privacy protection for sensitive nest-site locations. Egg relocation must be approved and carried out by authorized conservation professionals following applicable permits and conservation protocols. Do not publish precise nesting-ground coordinates.
-
-## Design identity
-
-The colours are inspired by the Maleo itself: black plumage, warm peach-coloured underparts, orange-yellow face, and Sulawesi forest foliage. The wing-flutter sound is **synthesized with Web Audio**, not presented as a genuine recording of a Maleo bird.
+- `src/app` contains the App Router routes, shared styles, and site pages.
+- `src/data/cases.ts` contains the four presentation camera cases and recent events.
+- `src/store/useAtlasStore.ts` holds map view and camera-view state across map/detail navigation.
+- `public/assets` contains the local habitat, camera, night-view, and splash artwork.
+- `assets/project-spec.md`, `assets/tech-stack.md`, and `assets/progress.md` are the product, architecture, and milestone records.
+- `artifacts/screenshots/` contains the current splash, desktop map, and mobile map review captures.
