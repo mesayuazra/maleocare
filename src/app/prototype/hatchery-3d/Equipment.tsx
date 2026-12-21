@@ -114,7 +114,7 @@ function SoilDisplay({ index }: { index: number }) {
     };
   }, [display, index, invalidate]);
 
-  return <group position={[0,1.078,.058]}>
+  return <group position={[0,.038,.058]}>
     <RoundedBox args={[.3,.16,.014]} radius={.006}>
       <meshStandardMaterial color="#51584b" roughness={.8}/>
     </RoundedBox>
@@ -125,7 +125,7 @@ function SoilDisplay({ index }: { index: number }) {
   </group>;
 }
 
-function Sensor({ index }: { index: number }) {
+function Sensor({ index, cameraPreview }: { index: number; cameraPreview?: boolean }) {
   return <group position={[.88,0,-1.24]} rotation={[0,.28,0]}>
     <mesh position={[0,.68,0]} castShadow>
       <cylinderGeometry args={[.022,.024,.84,12]}/>
@@ -134,17 +134,20 @@ function Sensor({ index }: { index: number }) {
     {[0,1,2,3,4].map(i=><mesh key={i} position={[0,.68+i*.036,0]} castShadow>
       <cylinderGeometry args={[.065,.091,.03,16]}/><meshStandardMaterial color="#eae5cb"/>
     </mesh>)}
-    <RoundedBox args={[.334,.296,.115]} radius={.023} position={[0,1.04,0]} castShadow>
-      <meshStandardMaterial color="#e3dfc2" roughness={.75}/>
-    </RoundedBox>
-    <SoilDisplay index={index}/>
-    {[0,1,2].map(i=><mesh key={i} position={[0,.93+i*.021,.058]}>
-      <boxGeometry args={[.138,.007,.009]}/><meshStandardMaterial color="#555949"/>
-    </mesh>)}
+    {/* Keep the integrated LCD legible in the 150-185px camera feed. */}
+    <group position={[0,1.04,0]} scale={cameraPreview ? [2.35,1.65,1] : 1}>
+      <RoundedBox args={[.334,.296,.115]} radius={.023} castShadow>
+        <meshStandardMaterial color="#e3dfc2" roughness={.75}/>
+      </RoundedBox>
+      <SoilDisplay index={index}/>
+      {[0,1,2].map(i=><mesh key={i} position={[0,-.11+i*.021,.058]}>
+        <boxGeometry args={[.138,.007,.009]}/><meshStandardMaterial color="#555949"/>
+      </mesh>)}
+    </group>
   </group>;
 }
 
-export function Equipment({ wood }: { wood: Texture }) {
+export function Equipment({ wood, cameraPreview }: { wood: Texture; cameraPreview?: boolean }) {
   const maps = useMemo(()=>[screen(),enamel(1),enamel(2),notebook()],[]);
   useEffect(()=>()=>maps.forEach(t=>t.dispose()),[maps]);
   return <>
@@ -203,7 +206,7 @@ export function Equipment({ wood }: { wood: Texture }) {
           </mesh>)}
         </group>
       </group>
-      <Sensor index={i}/>
+      <Sensor index={i} cameraPreview={cameraPreview}/>
       {[-1,1].map(side=><group key={side} position={[side*1.19,0,2.07]}>
         {[.07,.26].map(y=><mesh key={y} position={[0,y,0]}>
           <sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#604d3d"/>

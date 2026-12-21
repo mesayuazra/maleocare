@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Moon, Sun, Bird, Camera, Egg, House, MapPin, RotateCcw, ShieldCheck, Trees, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NestZoneLocalized } from '@/components/habitat/NestZoneLocalized';
-import { NestAScene } from '@/components/habitat/NestAScene';
+import { CameraFeed } from '@/components/habitat/CameraFeed';
 import { RecentEvents } from '@/components/habitat/RecentEvents';
 import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
@@ -104,12 +104,7 @@ function CameraPreview() {
       document.querySelector<HTMLButtonElement>('.site-pin.selected')?.focus({ preventScroll: true });
     }}><X size={20}/></button></div>
     <div className={`feed ${night ? 'night' : ''}`}>
-      {site.id === 'site-01' ? (
-        <NestAScene mode="camera" night={night} pan={pan}/>
-      ) : (
-        <Image src={night ? site.nightScene : site.scene} alt={`${site.cam} ${night ? 'night infrared' : 'day'} sample camera still`} fill sizes="400px" style={{ objectFit: 'cover', transform: `scale(1.22) translateX(${pan * 7}%)`, transition: reduced ? 'none' : 'transform .5s ease' }}/>
-      )}
-      <span className="feed-live"><i/> {site.id === 'site-01' ? 'ANIMATED SAMPLE' : 'SAMPLE STILL'}</span>
+      <CameraFeed site={site} pan={pan} night={night} reduced={Boolean(reduced)} />
       <button className="feed-arrow prev" aria-label="Pan camera left" onClick={() => setView(site.id, { pan: Math.max(-2, pan - 1) })}><ArrowLeft/></button>
       <button className="feed-arrow next" aria-label="Pan camera right" onClick={() => setView(site.id, { pan: Math.min(2, pan + 1) })}><ArrowRight/></button>
       <div className="feed-mode"><button aria-pressed={!night} className={!night ? 'active' : ''} onClick={() => setView(site.id, { night: false })}><Sun size={15}/> Day</button><button aria-pressed={night} className={night ? 'active' : ''} onClick={() => setView(site.id, { night: true })}><Moon size={15}/> Night (IR)</button></div>

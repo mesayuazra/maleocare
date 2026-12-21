@@ -1,39 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import dynamic from 'next/dynamic';
-import { Component, useCallback, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
+import { HabitatScene, type HabitatZone } from './HabitatScene';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { NestAScene } from './NestAScene';
 import styles from './NestZoneLocalized.module.css';
-import { NestBCorridor } from './NestBCorridor';
 
-type Props = { zone: 'A' | 'B' | 'C' | 'Hatchery'; origin: RefObject<HTMLElement | null>; onClose: () => void };
-
-const CoastalHabitat = dynamic(
-  () => import('./NestA3DPrototype').then(module => module.NestA3DPrototype),
-  { ssr: false },
-);
-
-const RiversideHabitat = dynamic(() => import('@/app/prototype/nest-c-3d/River'), { ssr: false });
-const Hatchery = dynamic(() => import('@/app/prototype/hatchery-3d/Facility'), { ssr: false });
-
-class HabitatRenderer extends Component<{
-  children: (onUnavailable: () => void) => ReactNode;
-  fallback: ReactNode;
-}, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  unavailable = () => this.setState({ failed: true });
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children(this.unavailable);
-  }
-}
+type Props = { zone: HabitatZone; origin: RefObject<HTMLElement | null>; onClose: () => void };
 
 // Use the rendered cover-sized artwork coordinates, including map pan and zoom.
 // Only the cached illustration moves. The modal keeps the live overview inert.
@@ -60,7 +34,6 @@ function positionPush(layer: HTMLElement, marker: HTMLElement) {
 
 export function NestZoneLocalized({ zone, origin, onClose }: Props) {
   const title = zone === 'Hatchery' ? zone : `Nest Zone ${zone}`;
-  const Facility = zone === 'Hatchery' ? Hatchery : RiversideHabitat;
   const dialog = useRef<HTMLDialogElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -115,7 +88,10 @@ export function NestZoneLocalized({ zone, origin, onClose }: Props) {
         <ArrowLeft size={17} aria-hidden /> Back to Habitat Map
       </button>
       <div className={styles.scene} inert={!visible}>
-        {zone === 'B' ? <NestBCorridor onReady={onReady} /> : <HabitatRenderer fallback={zone !== 'A' ? (
+        <HabitatScene zone={zone} onReady={onReady} fallback={zone === 'B' ? (
+          <Image src="/assets/zones/nest-b.webp" alt="Nest Zone B coastal corridor" fill sizes="100vw"
+            style={{ objectFit: 'cover' }} onLoad={onReady} onError={onReady} />
+        ) : zone !== 'A' ? (
           <Image src={zone === 'Hatchery' ? '/assets/zones/hatchery/still.webp' : '/assets/zones/nest-c-still.webp'}
             alt={zone === 'Hatchery' ? 'Hatchery incubation beds' : 'Nest Zone C riverside clearing'} fill sizes="100vw"
             style={{ objectFit: 'cover' }} onLoad={onReady} onError={onReady} />
@@ -125,13 +101,7 @@ export function NestZoneLocalized({ zone, origin, onClose }: Props) {
           }} onErrorCapture={onReady}>
             <NestAScene mode="habitat" />
           </div>
-        )}>
-          {onUnavailable => zone !== 'A' ? (
-            <Facility ready={onReady} fail={onUnavailable} />
-          ) : (
-            <CoastalHabitat localized onReady={onReady} onUnavailable={onUnavailable} />
-          )}
-        </HabitatRenderer>}
+        )} />
         {zone !== 'A' && <span className={styles.title}>{title}</span>}
       </div>
     </dialog>

@@ -102,7 +102,7 @@ function castShadow(name: string) {
   `;
 }
 
-export function MaleoPair({ terrain, sand, animate }: { terrain: BufferGeometry; sand: Texture; animate: boolean }) {
+export function MaleoPair({ terrain, sand, animate, diggingOnly }: { terrain: BufferGeometry; sand: Texture; animate: boolean; diggingOnly?: boolean }) {
   const painting = useLoader(TextureLoader, '/assets/zones/nest-a/maleo-idle.png');
   const texture = useMemo(() => {
     const map = painting.clone();
@@ -110,7 +110,7 @@ export function MaleoPair({ terrain, sand, animate }: { terrain: BufferGeometry;
     map.needsUpdate = true;
     return map;
   }, [painting]);
-  const birds = useMemo(() => [makeBird(), makeBird()], []);
+  const birds = useMemo(() => diggingOnly ? [makeBird()] : [makeBird(), makeBird()], [diggingOnly]);
   const elapsed = useRef(0);
   useEffect(() => () => {
     birds.forEach(bird => bird.geometry.dispose());
@@ -121,7 +121,7 @@ export function MaleoPair({ terrain, sand, animate }: { terrain: BufferGeometry;
     // Compensate for the wider vertical field of view on small screens.
     const scale = 1 + 0.26 * smooth((580 - size.width) / 240);
     birds[0].update(digger(elapsed.current), scale);
-    birds[1].update(walker(elapsed.current), scale);
+    birds[1]?.update(walker(elapsed.current), scale);
   });
 
   return (
@@ -129,14 +129,16 @@ export function MaleoPair({ terrain, sand, animate }: { terrain: BufferGeometry;
       <mesh geometry={terrain} receiveShadow>
         <meshStandardMaterial map={sand} vertexColors roughness={1} onBeforeCompile={shader => {
           shader.uniforms.birdA = { value: birds[0].shadow };
-          shader.uniforms.birdB = { value: birds[1].shadow };
           shader.uniforms.motionbirdA = { value: birds[0].contact };
-          shader.uniforms.motionbirdB = { value: birds[1].contact };
+          if (birds[1]) {
+            shader.uniforms.birdB = { value: birds[1].shadow };
+            shader.uniforms.motionbirdB = { value: birds[1].contact };
+          }
           shader.vertexShader = 'varying vec2 sandXZ;\n' + shader.vertexShader.replace(
             '#include <begin_vertex>', '#include <begin_vertex>\nsandXZ = position.xz;');
           shader.fragmentShader = 'varying vec2 sandXZ; uniform vec4 birdA, birdB, motionbirdA, motionbirdB;\n'
             + shader.fragmentShader.replace('#include <color_fragment>',
-              '#include <color_fragment>\n' + castShadow('birdA') + castShadow('birdB'));
+              '#include <color_fragment>\n' + castShadow('birdA') + (birds[1] ? castShadow('birdB') : ''));
         }} />
       </mesh>
       {birds.map(bird => (

@@ -90,9 +90,10 @@ type SceneProps = {
   onUnavailable: () => void;
   onReady?: () => void;
   localized?: boolean;
+  diggingOnly?: boolean;
 };
 
-function Coast({ animate, onUnavailable, onReady, localized }: SceneProps & { animate: boolean }) {
+function Coast({ animate, onUnavailable, onReady, localized, diggingOnly }: SceneProps & { animate: boolean }) {
   const { gl, camera, size, invalidate } = useThree();
   // Resolve suspended textures before allocating the procedural meshes.
   const images = useLoader(TextureLoader, texturePaths);
@@ -209,7 +210,7 @@ function Coast({ animate, onUnavailable, onReady, localized }: SceneProps & { an
         shadow-radius={2.4}
         shadow-autoUpdate={false}
       />
-      <MaleoPair terrain={coast.terrain} sand={grain} animate={animate} />
+      <MaleoPair terrain={coast.terrain} sand={grain} animate={animate} diggingOnly={diggingOnly} />
       <mesh geometry={coast.wood} castShadow receiveShadow>
         <meshStandardMaterial map={bark} bumpMap={bark} bumpScale={0.045} vertexColors roughness={0.96} />
       </mesh>
@@ -258,7 +259,7 @@ function Coast({ animate, onUnavailable, onReady, localized }: SceneProps & { an
   );
 }
 
-export function NestA3DPrototype({ onUnavailable, onReady, localized }: SceneProps) {
+export function NestA3DPrototype({ onUnavailable, onReady, localized, diggingOnly }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const animate = useAmbientMotion(host);
   const [supported] = useState(() => {
@@ -285,7 +286,7 @@ export function NestA3DPrototype({ onUnavailable, onReady, localized }: ScenePro
           if (localized) gl.debug.onShaderError = onUnavailable;
         }}
       >
-        <Coast onReady={onReady} animate={animate} onUnavailable={onUnavailable} localized={localized} />
+        <Coast onReady={onReady} animate={animate} onUnavailable={onUnavailable} localized={localized} diggingOnly={diggingOnly} />
       </Canvas>
     </div>
   );

@@ -6,11 +6,11 @@ import { DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureL
 import { carpentry, clearing, beds } from './geometry';
 import { Equipment } from './Equipment';
 
-type Props = { ready: () => void; fail: () => void };
+type Props = { ready: () => void; fail: () => void; cameraPreview?: boolean };
 const assets = ['sand','stone','bark','leaves'].map(name => '/assets/zones/nest-a-3d/'+name+'.webp')
   .concat('/assets/zones/hatchery/teak.webp','/assets/zones/nest-a/background.png');
 
-function Shelter({ready,fail}:Props) {
+function Shelter({ready,fail,cameraPreview}:Props) {
   const { camera, size, gl, invalidate } = useThree();
   const originals = useLoader(TextureLoader,assets);
   const meshes = useMemo(()=>({...clearing(), structure:carpentry()}),[]);
@@ -98,7 +98,7 @@ function Shelter({ready,fail}:Props) {
     <mesh geometry={meshes.structure} receiveShadow castShadow>
       <meshStandardMaterial map={teak} bumpMap={teak} bumpScale={.025} color="#dfebed" vertexColors roughness={.91}/>
     </mesh>
-    <Equipment wood={teak}/>
+    <Equipment wood={teak} cameraPreview={cameraPreview}/>
     <mesh geometry={meshes.terrain} receiveShadow>
       <meshStandardMaterial map={sand} vertexColors roughness={1}/>
     </mesh>
