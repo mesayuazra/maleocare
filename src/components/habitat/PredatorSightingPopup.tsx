@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { MarkerArt } from './MarkerArt';
 import { AnimatePresence, motion } from 'motion/react';
-import type { PredatorSighting } from '@/data/field-records';
+import { trackLabels, type PredatorSighting } from '@/data/field-records';
 
 export function PredatorSightingPopup({ sighting, alertSent, onClose, onSendAlert }: {
   sighting: PredatorSighting | null; alertSent: boolean; onClose: () => void; onSendAlert: (sightingId: string) => void;
@@ -34,7 +34,7 @@ export function PredatorSightingPopup({ sighting, alertSent, onClose, onSendAler
               style={{ aspectRatio: '480 / 250', objectPosition: '96% 47%' }}
             />
           </div>
-          <div className="predator-details"><h3>{sighting.species}</h3><div className="predator-fact"><MarkerArt kind="site"/><span><small>Sighting location</small><b>{sighting.location}</b></span></div><div className="predator-fact"><MarkerArt kind="clock"/><span><small>Last seen</small><b>{sighting.lastSeenLabel} · sample sighting</b><time>{sighting.observedAt}</time></span></div><div className="predator-fact"><MarkerArt kind="camera"/><span><small>Observation source</small><b>{sighting.source}</b></span></div><div className="predator-fact"><MarkerArt kind="nest"/><span><small>Nearby nesting site</small><b>{sighting.nearbySite}</b></span></div></div>
+          <div className="predator-details"><h3>{sighting.species}</h3><div className="predator-fact"><MarkerArt kind="site"/><span><small>Sighting location</small><b>{sighting.location}</b></span></div><div className="predator-fact"><MarkerArt kind="clock"/><span><small>Last seen</small><b>{sighting.lastSeenLabel} · sample sighting</b><time>{sighting.observedAt}</time><b>{trackLabels[sighting.track.kind]}</b></span></div><div className="predator-fact"><MarkerArt kind="camera"/><span><small>Observation source</small><b>{sighting.source}</b></span></div><div className="predator-fact"><MarkerArt kind="nest"/><span><small>Nearby nesting site</small><b>{sighting.nearbySite}</b></span></div></div>
         </div>
         <div className={`predator-risk ${sighting.risk === 'Review recommended' ? 'elevated' : ''}`}><span className="risk-icon"><MarkerArt kind="risk"/></span><div><small>RISK STATUS · {sighting.risk.toUpperCase()}</small><b>{sighting.riskExplanation}</b></div></div>
         <button className="send-alert-button" disabled={alertSent} onClick={() => onSendAlert(sighting.sightingId)}><MarkerArt kind="bell" size={24}/>{alertSent ? 'Alert sent' : 'Send Alert to Ranger'}</button>

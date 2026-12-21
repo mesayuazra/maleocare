@@ -47,7 +47,20 @@ export type MaleoTracker = {
   movementHistory: TrackingObservation[];
 };
 
+// Coordinates use the same percentage space as the last-seen marker.
+type TrackPoint = readonly [number, number];
+export type PredatorTrack = (
+  | { kind: 'estimated'; approach: string; bend: TrackPoint }
+  | { kind: 'verified'; observations: readonly [TrackPoint, TrackPoint, ...TrackPoint[]] }
+) & { labelAt: TrackPoint };
+
+export const trackLabels = {
+  estimated: 'Estimated hunting track',
+  verified: 'Verified observation track',
+} as const;
+
 export type PredatorSighting = {
+  track: PredatorTrack;
   sightingId: string;
   species: string;
   location: string;
@@ -113,12 +126,20 @@ export const predatorSightings: PredatorSighting[] = [
     sightingId: 'LIZ-OBS-001', species: 'Monitor lizard · Varanus sp.', location: 'Nest Zone B edge',
     x: 89.5, y: 54.8, lastSeenLabel: '13 min ago', observedAt: at('22:28'), source: 'Observation source not recorded',
     nearbySite: 'Nest Zone B', risk: 'Review recommended',
+    track: {
+      kind: 'estimated', labelAt: [84, 34],
+      approach: 'M86 37 C89 39 85 42 82 44 S80 47 84 48', bend: [88, 49],
+    },
     riskExplanation: 'Observed near a nesting area. This sighting alone does not confirm an attack or egg loss.',
   },
   {
     sightingId: 'LIZ-OBS-002', species: 'Monitor lizard · Varanus sp.', location: 'South river edge',
     x: 19, y: 65, lastSeenLabel: '27 min ago', observedAt: at('22:14'), source: 'Observation source not recorded',
     nearbySite: 'Nest Zone C', risk: 'Monitor',
+    track: {
+      kind: 'estimated', labelAt: [6, 48],
+      approach: 'M4 51 C2 54 5 57 10 55 S16 53 18 56', bend: [20, 58],
+    },
     riskExplanation: 'A separate sighting near the southern habitat edge. Continue observation; no predation is confirmed.',
   },
 ];

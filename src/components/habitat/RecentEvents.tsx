@@ -26,7 +26,12 @@ function eventLinkText(event: FieldEvent) {
   }
 }
 
-export function RecentEvents({ events, onSelect }: { events: FieldEvent[]; onSelect: (event: FieldEvent) => void }) {
+export function RecentEvents({ events, onSelect, trackHandlers }: {
+  events: FieldEvent[];
+  onSelect: (event: FieldEvent) => void;
+  trackHandlers: (id: string) => Pick<React.DOMAttributes<HTMLButtonElement>,
+    'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'>;
+}) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [category, setCategory] = useState<'all' | EventCategory>('all');
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +83,7 @@ export function RecentEvents({ events, onSelect }: { events: FieldEvent[]; onSel
         <button className="events-view-all" onClick={openHistory}>View All <ArrowRight size={15}/></button>
       </div>
       <div className="recent-event-list">
-        {events.slice(0, 3).map((event) => <button key={event.eventId} className={`event-row ${event.category}`} onClick={() => selectEvent(event)} aria-label={`${event.title}. ${event.description}. ${event.timeLabel}. ${event.location}. ${eventLinkText(event)}`}>
+        {events.slice(0, 3).map((event) => <button key={event.eventId} {...(event.target.kind === 'predator' ? trackHandlers(event.target.sightingId) : {})} className={`event-row ${event.category}`} onClick={() => selectEvent(event)} aria-label={`${event.title}. ${event.description}. ${event.timeLabel}. ${event.location}. ${eventLinkText(event)}`}>
           <span className="event-icon"><EventGlyph category={event.category}/></span>
           <span className="event-copy"><b>{event.title}</b><small>{event.description}</small><small className="event-location"><MapPin size={11}/>{event.location}{event.wildlifeId ? ` · ${event.wildlifeId}` : ''}</small></span>
           <time dateTime={event.occurredAt}>{event.timeLabel}</time>

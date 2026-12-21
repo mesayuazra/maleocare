@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowRight, Moon, Sun, Bird, Camera, ShieldCheck, X } from '
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NestZoneLocalized } from '@/components/habitat/NestZoneLocalized';
 import { CameraFeed } from '@/components/habitat/CameraFeed';
+import { PredatorTrackOverlay } from '@/components/habitat/PredatorTrackOverlay';
 import { RecentEvents } from '@/components/habitat/RecentEvents';
 import { TrackerInfoPopup } from '@/components/habitat/TrackerInfoPopup';
 import { PredatorSightingPopup } from '@/components/habitat/PredatorSightingPopup';
@@ -169,6 +170,16 @@ export function HabitatMap() {
   const reducedMotion = useReducedMotion();
   const historyEvents = useMemo(() => selectEvents({ alertEvents }), [alertEvents]);
   const selectedTracker = maleoTrackers.find((item) => item.trackerId === selectedTrackerId);
+  const [hoveredTrack, setHoveredTrack] = useState<string | null>(null);
+  const [focusedTrack, setFocusedTrack] = useState<string | null>(null);
+  const activeTrack = predatorSightings.find(item =>
+    item.sightingId === (selectedSightingId ?? hoveredTrack ?? focusedTrack));
+  const trackHandlers = (id: string) => ({
+    onMouseEnter: () => setHoveredTrack(id),
+    onMouseLeave: () => setHoveredTrack(null),
+    onFocus: () => setFocusedTrack(id),
+    onBlur: () => setFocusedTrack(null),
+  });
   const selectedSighting = predatorSightings.find((item) => item.sightingId === selectedSightingId) ?? null;
   const focusedSite = sites.find((site) => site.id === focusedSiteId);
 
@@ -294,6 +305,7 @@ export function HabitatMap() {
           left: (artWidth - markerWidth) / 2, width: markerWidth,
           visibility: terrainSize.width ? 'visible' : 'hidden',
         }}>
+          {activeTrack && <PredatorTrackOverlay sighting={activeTrack}/>}
           <svg className="map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {maleoTrackers.map((tracker) => <path key={tracker.trackerId} className={`maleo-trail ${tracker.trackerId.toLowerCase()}`} d={tracker.trailPath} stroke={tracker.color}/>)}</svg>
         {focusedSite && <div className="map-focus-card"><span>FOCUSED SITE RECORD</span><b>{focusedSite.name}</b><button aria-label="Clear site focus" onClick={() => clearFocus()}><X size={14}/></button></div>}
@@ -325,7 +337,7 @@ export function HabitatMap() {
         </div>
         {contextCameras.map(({ x, y, coastalX }, index) => <span key={index} className="context-camera" aria-hidden="true" style={{ left: `${panorama ? coastalX ?? x : x}%`, top: `${y}%`, pointerEvents: 'none' }}><MarkerArt kind="camera"/></span>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
-        {predatorSightings.map((sighting) => <button key={sighting.sightingId} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
+        {predatorSightings.map((sighting) => <button key={sighting.sightingId} {...trackHandlers(sighting.sightingId)} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
           <span className="predator-marker-icon"><MarkerArt kind="warning"/></span><span className="predator-label"><b>Monitor Lizard</b><small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></span>
         </button>)}
         {sites.map((site) => <button type="button" key={site.id} data-label-side={cameraLabelSide[site.id]} aria-haspopup="dialog" aria-expanded={selectedSite === site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); openPreview(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><MarkerArt kind="camera"/></span><span className="site-pin-label">{site.cam}</span></button>)}
@@ -345,7 +357,7 @@ export function HabitatMap() {
         <NestZoneLocalized origin={zoneRef} zone={localizedZone} onClose={closeZone}/>
       )}
     </AnimatePresence>
-    <RecentEvents events={historyEvents} onSelect={openEventTarget}/>
+    <RecentEvents trackHandlers={trackHandlers} events={historyEvents} onSelect={openEventTarget}/>
     <PredatorSightingPopup sighting={selectedSighting} alertSent={selectedSighting ? alertSentSightingIds.includes(selectedSighting.sightingId) : false} onClose={close} onSendAlert={handleAlert}/>
     <AnimatePresence>{toastMessage && <motion.div className="atlas-toast" role="status" aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><ShieldCheck size={17}/>{toastMessage}</motion.div>}</AnimatePresence>
   </>;

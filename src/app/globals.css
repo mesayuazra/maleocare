@@ -203,6 +203,36 @@
   display: none !important;
 }
 
+.predator-track, .predator-track svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.predator-track { color: #ffcd72; }
+.predator-track svg {
+  opacity: .85;
+  filter: drop-shadow(0 1px 1px #381908) drop-shadow(0 0 3px #ffb34399);
+}
+.predator-track[data-track="verified"] { color: #b84028; }
+.predator-track[data-track="verified"] svg {
+  opacity: 1;
+  filter: drop-shadow(0 0 1px #ffe2ac) drop-shadow(0 1px 2px #401c11);
+}
+.predator-track span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #362411ed;
+  font-size: 11px;
+  font-weight: 600;
+}
+.predator-track[data-track="verified"] span { background: #702e21; color: #ffedce; }
+
 /* Compact Hatchery marker */
 .hatchery {
   display: flex !important;
