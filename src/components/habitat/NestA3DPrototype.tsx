@@ -1,5 +1,7 @@
 'use client';
 
+import { cacheGeometry, supportsWebGL } from '@/components/habitat/sceneResources';
+
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -11,6 +13,11 @@ import { MaleoPair } from './nest-a-3d/MaleoPair';
 
 const fogColor = '#b6deeb';
 const texturePaths = ['sand', 'bark', 'stone', 'leaves'].map((name) => `/assets/zones/nest-a-3d/${name}.webp`);
+const loadCoast = cacheGeometry(makeCoast);
+if (typeof window !== 'undefined') {
+  useLoader.preload(TextureLoader, texturePaths);
+  useLoader.preload(TextureLoader, '/assets/zones/nest-a/maleo-idle.png');
+}
 
 const vistaVertex = /* glsl */ `
   varying vec3 vWorld;
@@ -98,7 +105,7 @@ function Coast({ animate, onUnavailable, onReady, localized, diggingOnly }: Scen
   const { gl, camera, size, invalidate } = useThree();
   // Resolve suspended textures before allocating the procedural meshes.
   const images = useLoader(TextureLoader, texturePaths);
-  const coast = useMemo(() => makeCoast(), []);
+  const coast = useMemo(() => loadCoast(), []);
 
   const [grain, bark, stone, leaves] = useMemo(() => images.map((image, index) => {
     const texture = image.clone();
@@ -263,11 +270,7 @@ function Coast({ animate, onUnavailable, onReady, localized, diggingOnly }: Scen
 export function NestA3DPrototype({ cameraRig, onUnavailable, onReady, localized, diggingOnly }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const animate = useAmbientMotion(host);
-  const [supported] = useState(() => {
-    const context = document.createElement('canvas').getContext('webgl2');
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(context);
-  });
+  const [supported] = useState(supportsWebGL);
 
   useEffect(() => {
     if (!supported) onUnavailable();

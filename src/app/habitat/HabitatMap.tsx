@@ -21,30 +21,24 @@ import { selectEvents, useAtlasStore } from '@/store/useAtlasStore';
 // Camera positions here are VISUAL marker anchors; they do not alter camera IDs or case records.
 const MAP_ART_WIDTH = 1672;
 const MAP_ART_HEIGHT = 941;
-// The panoramic PNG adds 294 px of scenery on each side of the coastal artwork.
-const PANORAMA_WIDTH = 2260;
-const panoramaArt = '/assets/maps/habitat-panorama.png';
-const originalZones = [
-  { name: 'Nest Zone A', x: 46, y: 26, side: 'left' },  // Upper sandy nesting clearing
-  { name: 'Nest Zone B', x: 76, y: 53, side: 'left' }, // Eastern sandy nesting clearing
-  { name: 'Nest Zone C', x: 33, y: 75, side: 'left' },  // Lower-left sandy nesting clearing
+// The PNG's decoded dimensions differ from the filename. Keep the original
+// 1672 x 941 coordinate space centered inside the full landscape.
+const panoramaArt = '/assets/maps/habitat-panorama-3000x941.png';
+const PANORAMA_WIDTH = 2239 * MAP_ART_HEIGHT / 702;
+const nestZones = [
+  { name: 'Nest Zone A', x: 47.5, y: 33.5, side: 'left' },
+  { name: 'Nest Zone B', x: 77, y: 56, side: 'left' },
+  { name: 'Nest Zone C', x: 35.5, y: 79, side: 'left' },
 ] as const;
-const originalCameras: Record<SiteId, { x: number; y: number }> = {
-  'site-01': { x: 53, y: 22 }, // At the edge of Nest Zone A, without covering its nesting clearing
-  'site-02': { x: 61, y: 38 }, // Above the hatchery buildings, away from ML-002
-  'site-03': { x: 39, y: 68 }, // At the edge of Nest Zone C, without covering its nesting clearing
-  'site-04': { x: 64, y: 65 }, // Vegetation beside the Zone B hatch site
+const cameraMapPositions: Record<SiteId, { x: number; y: number }> = {
+  'site-01': { x: 55, y: 24 },
+  'site-02': { x: 58, y: 40 },
+  'site-03': { x: 42, y: 69 },
+  'site-04': { x: 63, y: 69 },
 };
-// The wider clearing beneath the new inlet extends from about 38% to 55% east.
-const coastalZones = [
-  { ...originalZones[0], x: 47, y: 27.5 },
-  originalZones[1], originalZones[2],
-];
-const coastalCameras = { ...originalCameras, 'site-01': { x: 55, y: 21 } };
-// Background-only camera pins are placed on land rather than the river or sea.
 const contextCameras = [
-  { x: 15, y: 42 }, { x: 24, y: 85 }, { x: 56, y: 14, coastalX: 61 },
-  { x: 88, y: 40 }, { x: 62, y: 82 },
+  { x: 9, y: 47 }, { x: 24, y: 89 }, { x: 64, y: 16 },
+  { x: 83, y: 33 }, { x: 60, y: 83 },
 ];
 const cameraLabelSide: Record<SiteId, 'left' | 'right'> = { 'site-01': 'right', 'site-02': 'right', 'site-03': 'right', 'site-04': 'left' };
 const trackerLabelSide: Record<string, 'left' | 'right'> = { 'ML-001': 'right', 'ML-002': 'left', 'ML-003': 'left' };
@@ -132,11 +126,9 @@ export function HabitatMap() {
   const router = useRouter();
   const zoneRef = useRef<HTMLButtonElement | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number } | null>(null);
-  const [terrainSize, setTerrainSize] = useState({ width: 0, height: 0, desktop: false });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const [terrainSize, setTerrainSize] = useState({ width: 0, height: 0 });
   const [panorama, setPanorama] = useState(true);
-  const nestZones = panorama ? coastalZones : originalZones;
-  const cameraMapPositions = panorama ? coastalCameras : originalCameras;
 
   const [localizedZone, setLocalizedZone] = useState<'A' | 'B' | 'C' | 'Hatchery' | null>(null);
   function enterZone(event: React.MouseEvent<HTMLButtonElement>, zone: NonNullable<typeof localizedZone>) {
@@ -190,9 +182,8 @@ export function HabitatMap() {
     if (!terrain) return;
     const measure = () => {
       const { width, height } = terrain.getBoundingClientRect();
-      const desktop = window.matchMedia('(min-width: 1001px)').matches;
-      setTerrainSize((prev) => prev.width === width && prev.height === height && prev.desktop === desktop
-        ? prev : { width, height, desktop });
+      setTerrainSize((prev) => prev.width === width && prev.height === height
+        ? prev : { width, height });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(terrain);
@@ -200,12 +191,11 @@ export function HabitatMap() {
     return () => observer.disconnect();
   }, []);
 
-  // The panorama uses its own full width. Only the legacy fallback needs mirrored edges.
-  const { desktop } = terrainSize;
-  const sourceWidth = panorama ? PANORAMA_WIDTH : MAP_ART_WIDTH;
-  const artSrc = panorama ? panoramaArt : '/assets/maps/habitat-day.png';
+  // Apply the same uniform cover scale to the artwork and all interactive layers.
+  const sourceWidth = panorama ? PANORAMA_WIDTH : 2260;
+  const artSrc = panorama ? panoramaArt : '/assets/maps/habitat-panorama.png';
   const artScale = terrainSize.width && terrainSize.height
-    ? Math.max(terrainSize.width * (desktop && !panorama ? 0.91 : 1) / sourceWidth, terrainSize.height / MAP_ART_HEIGHT)
+    ? Math.max(terrainSize.width / sourceWidth, terrainSize.height / MAP_ART_HEIGHT)
     : 1;
   const artWidth = sourceWidth * artScale;
   const markerWidth = MAP_ART_WIDTH * artScale;
@@ -260,7 +250,55 @@ export function HabitatMap() {
     }
   };
 
-  const onWheel = (event: React.WheelEvent) => { if (event.ctrlKey || event.deltaY) changeZoom(event.deltaY < 0 ? .08 : -.08); };
+  function panPixels(dx: number, dy: number) {
+    move(travelX ? dx * 100 / travelX : 0, travelY ? dy * 80 / travelY : 0);
+  }
+
+  function dragMap(event: React.PointerEvent<HTMLDivElement>) {
+    const points = pointers.current;
+    const prev = points.get(event.pointerId);
+    if (!prev) return;
+    const x = event.clientX, y = event.clientY;
+    const dx = x - prev.x, dy = y - prev.y;
+    const other = [...points.values()].find(point => point !== prev);
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+      if (!other && Math.hypot(dx, dy) < 5) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    points.set(event.pointerId, { x, y });
+    if (!other) return panPixels(dx, dy);
+
+    // Keep the artwork point under the pinch midpoint as the crop changes.
+    const distance = Math.hypot(prev.x - other.x, prev.y - other.y);
+    if (distance < 1) return;
+    const current = useAtlasStore.getState();
+    changeZoom(current.zoom * (Math.hypot(x - other.x, y - other.y) / distance - 1));
+    const next = useAtlasStore.getState().zoom;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    function offset(size: number, viewport: number, centre: number, delta: number, value: number, limit: number) {
+      const before = Math.max(0, size * current.zoom - viewport) / 2;
+      const after = Math.max(0, size * next - viewport) / 2;
+      const target = centre + delta / 2 + (value * before / limit - centre) * next / current.zoom;
+      return after ? target * limit / after - value : -value;
+    }
+    move(offset(artWidth, bounds.width, (prev.x + other.x - bounds.width) / 2 - bounds.left, dx, current.pan.x, 100),
+      offset(artHeight, bounds.height, (prev.y + other.y - bounds.height) / 2 - bounds.top, dy, current.pan.y, 80));
+  }
+
+  function revealMarker(event: React.FocusEvent<HTMLDivElement>) {
+    if (!event.target.matches('button:focus-visible')) return;
+    const frame = mapRef.current?.getBoundingClientRect();
+    if (!frame) return;
+    const marker = event.target.getBoundingClientRect();
+    if (marker.left < frame.left + 12 || marker.right > frame.right - 12 ||
+        marker.top < frame.top + 12 || marker.bottom > frame.bottom - 12) {
+      // Measure relative to the world, even mid-transition or during rapid Tab presses.
+      const world = event.currentTarget.getBoundingClientRect();
+      const current = useAtlasStore.getState().pan;
+      move(travelX ? (world.left + (world.width - marker.width) / 2 - marker.left) * 100 / travelX - current.x : 0,
+        travelY ? (world.top + (world.height - marker.height) / 2 - marker.top) * 80 / travelY - current.y : 0);
+    }
+  }
   const handleAlert = (sightingId: string) => {
     if (sendRangerAlert(sightingId)) return;
     clearToast();
@@ -285,19 +323,22 @@ export function HabitatMap() {
   };
 
   return <>
-    <div className="map-wrap"><div className="terrain" ref={mapRef}
-      onWheel={onWheel}
-      onPointerDown={(event) => { if ((event.target as HTMLElement).closest('button,a')) return; drag.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }}
-      onPointerMove={(event) => {
-        if (!drag.current) return;
-        const dx = event.clientX - drag.current.x;
-        const dy = event.clientY - drag.current.y;
-        drag.current = { x: event.clientX, y: event.clientY };
-        move(travelX ? dx * 100 / travelX : 0, travelY ? dy * 80 / travelY : 0);
+    <div className="map-wrap"><div className="terrain" ref={mapRef} data-zoomed={zoom > 1}
+      onWheel={event => {
+        if (!event.ctrlKey && event.deltaY && (event.target as Element).closest('.map-world') &&
+            document.documentElement.scrollHeight <= window.innerHeight) changeZoom(event.deltaY < 0 ? .08 : -.08);
       }}
-      onPointerUp={() => { drag.current = null; }}>
-      <div className="map-world" style={{ ...worldStyle,
-        ...(desktop && !panorama && artWidth < terrainSize.width && { '--map-edge': `url("${artSrc}")` }), transform: `translate(${pan.x * travelX / 100}px,${pan.y * travelY / 80}px) scale(${zoom})` }}>
+      onPointerDown={event => {
+        if (event.button !== 0 || !(event.target as Element).closest('.map-world') || pointers.current.size >= 2) return;
+        pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (event.pointerType === 'mouse' && !(event.target as Element).closest('button')) event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={dragMap}
+      onPointerLeave={event => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) pointers.current.delete(event.pointerId); }}
+      onPointerCancel={event => pointers.current.delete(event.pointerId)}
+      onPointerUp={event => pointers.current.delete(event.pointerId)}>
+      <div className="map-world" onFocusCapture={revealMarker} style={{ ...worldStyle,
+        transform: `translate(${pan.x * travelX / 100}px,${pan.y * travelY / 80}px) scale(${zoom})` }}>
         <Image className="map-art" src={artSrc}
           onError={panorama ? () => setPanorama(false) : undefined} unoptimized alt="Detailed illustrated schematic Maleo habitat map" fill preload sizes="100vw"/>
         <div className="map-markers-layer" style={{
@@ -335,20 +376,26 @@ export function HabitatMap() {
             <span className="hatchery"><MarkerArt kind="hatchery"/><b>Hatchery</b></span>
           </button>
         </div>
-        {contextCameras.map(({ x, y, coastalX }, index) => <span key={index} className="context-camera" aria-hidden="true" style={{ left: `${panorama ? coastalX ?? x : x}%`, top: `${y}%`, pointerEvents: 'none' }}><MarkerArt kind="camera"/></span>)}
+        {contextCameras.map(({ x, y }, index) => <span key={index} className="context-camera" aria-hidden="true" style={{ left: `${x}%`, top: `${y}%`, pointerEvents: 'none' }}><MarkerArt kind="camera"/></span>)}
         {maleoTrackers.map((tracker) => <TrackerMarker key={tracker.trackerId} tracker={tracker} selected={selectedTrackerId === tracker.trackerId} focused={focusedTrackerId === tracker.trackerId} reducedMotion={Boolean(reducedMotion)} onClick={() => openTracker(tracker.trackerId)}/>) }
         {predatorSightings.map((sighting) => <button key={sighting.sightingId} {...trackHandlers(sighting.sightingId)} className="predator-marker" data-label-side={predatorLabelSide[sighting.sightingId]} data-sighting-id={sighting.sightingId} style={{ left: `${sighting.x}%`, top: `${sighting.y}%` }} onClick={(event) => { event.stopPropagation(); openSighting(sighting.sightingId); }} aria-label={`Open monitor lizard sighting ${sighting.sightingId}, ${sighting.location}, last seen ${sighting.lastSeenLabel}`}>
           <span className="predator-marker-icon"><MarkerArt kind="warning"/></span><span className="predator-label"><b>Monitor Lizard</b><small>{sighting.lastSeenLabel} · {sighting.sightingId}</small></span>
         </button>)}
         {sites.map((site) => <button type="button" key={site.id} data-label-side={cameraLabelSide[site.id]} aria-haspopup="dialog" aria-expanded={selectedSite === site.id} className={`site-pin ${selectedSite === site.id ? 'selected' : ''} ${focusedSiteId === site.id ? 'event-focused' : ''}`} style={{ left: `${cameraMapPositions[site.id].x}%`, top: `${cameraMapPositions[site.id].y}%` }} onClick={(event) => { event.stopPropagation(); openPreview(site.id); }} aria-label={`Open ${site.cam}, ${site.name}`}><span className="site-pin-icon"><MarkerArt kind="camera"/></span><span className="site-pin-label">{site.cam}</span></button>)}
         </div>
-        <div className="compass" style={panorama && terrainSize.width ? { marginLeft: Math.max(0, (artWidth - terrainSize.width) / 2) } : undefined}>N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
+        <div className="compass" style={terrainSize.width ? { marginLeft: Math.max(0, (artWidth - terrainSize.width) / 2) } : undefined}>N<br/><span>⊙</span><div>0　2.5　5　10 km</div></div>
       </div>
       {selectedSite && <CameraPreview key={selectedSite}/>}
       <AnimatePresence>{selectedTracker && <motion.div className="tracker-popup-wrap" key={selectedTracker.trackerId} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}>
         <TrackerInfoPopup tracker={selectedTracker} relatedEvent={trackerEvent(selectedTracker.trackerId)} onClose={close}/>
       </motion.div>}</AnimatePresence>
       <span className="zone-tag"><b>ZONE OVERVIEW</b></span>
+      <div className="map-pan" role="group" aria-label="Explore the panorama">
+        <button type="button" aria-label="View western habitat" disabled={pan.x >= 100}
+          onClick={() => panPixels(terrainSize.width * .65, 0)}><ArrowLeft size={18}/></button>
+        <button type="button" aria-label="View eastern habitat" disabled={pan.x <= -100}
+          onClick={() => panPixels(-terrainSize.width * .65, 0)}><ArrowRight size={18}/></button>
+      </div>
       <div className="map-controls"><button title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(.12)}><MarkerArt kind="zoom-in" size={17}/></button><button title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(-.12)}><MarkerArt kind="zoom-out" size={17}/></button><button title="Reset map" aria-label="Reset map view" onClick={reset}><MarkerArt kind="reset" size={17}/></button></div>
     </div></div>
 

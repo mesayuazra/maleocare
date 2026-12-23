@@ -5,15 +5,18 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, type DirectionalLight } from 'three';
 import { carpentry, clearing, beds } from './geometry';
 import { Equipment } from './Equipment';
+import { cacheGeometry, supportsWebGL } from '@/components/habitat/sceneResources';
 
 type Props = { cameraRig?: React.ReactNode; ready: () => void; fail: () => void; cameraPreview?: boolean };
 const assets = ['sand','stone','bark','leaves'].map(name => '/assets/zones/nest-a-3d/'+name+'.webp')
   .concat('/assets/zones/hatchery/teak.webp','/assets/zones/nest-a/background.png');
+const loadShelter = cacheGeometry(() => ({ ...clearing(), structure: carpentry() }));
+if (typeof window !== 'undefined') useLoader.preload(TextureLoader, assets);
 
 function Shelter({ready,fail,cameraPreview}:Props) {
   const { camera, size, gl, invalidate } = useThree();
   const originals = useLoader(TextureLoader,assets);
-  const meshes = useMemo(()=>({...clearing(), structure:carpentry()}),[]);
+  const meshes = useMemo(() => loadShelter(), []);
   const textures = useMemo(()=>originals.map((source,i)=>{
     const t=source.clone();
     t.colorSpace=SRGBColorSpace;
@@ -147,11 +150,7 @@ function Shelter({ready,fail,cameraPreview}:Props) {
 }
 
 export default function Facility(props:Props) {
-  const [supported]=useState(()=>{
-    const gl=document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(gl);
-  });
+  const [supported] = useState(supportsWebGL);
   const { fail }=props;
   useEffect(()=>{ if(!supported) fail(); },[supported,fail]);
   if(!supported) return null;

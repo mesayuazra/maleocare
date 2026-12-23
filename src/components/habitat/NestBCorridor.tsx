@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { drawChick } from './corridorChick';
 
 // A pair of pinnate fronds close to the lens. Each leaflet hinges at its stem.
@@ -66,9 +66,10 @@ function beachLeaves(ctx: CanvasRenderingContext2D, time: number, scale: number)
   ctx.restore();
 }
 
-export function NestBCorridor({ onReady }: { onReady: () => void }) {
+export function NestBCorridor({ onReady, onFailure }: { onReady: () => void; onFailure?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  // Paint the canvas before the backdrop's load event can reveal the feed.
+  useLayoutEffect(() => {
     const layer = canvas.current!;
     const ctx = layer.getContext('2d')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -126,7 +127,7 @@ export function NestBCorridor({ onReady }: { onReady: () => void }) {
 
   return <>
     <Image src="/assets/zones/nest-b.webp" alt="Sunlit coastal trail through pandanus and palms" fill
-      unoptimized loading="eager" style={{ objectFit: 'cover' }} onLoad={onReady} onError={onReady} />
+      unoptimized loading="eager" style={{ objectFit: 'cover' }} onLoad={onReady} onError={onFailure ?? onReady} />
     <canvas ref={canvas} role="img" aria-label="A newly hatched Maleo chick walking and foraging along the sandy corridor"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
   </>;
