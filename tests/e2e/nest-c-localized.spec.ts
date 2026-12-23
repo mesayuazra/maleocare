@@ -6,7 +6,7 @@ test.setTimeout(150_000);
 async function overview(page: Page) {
   await page.addInitScript(() => sessionStorage.setItem('maleocare-intro', '1'));
   await page.goto('/habitat');
-  await expect(page.locator('.map-art')).toHaveAttribute('src', /\/assets\/maps\/habitat-panorama\.png$/);
+  await expect(page.locator('.map-art')).toHaveAttribute('src', /\/assets\/maps\/habitat-panorama-3000x941\.png$/);
   await page.locator('.map-art').evaluate((img: HTMLImageElement) => img.decode());
   await expect(page.locator('canvas')).toHaveCount(0);
   const entry = page.getByRole('button', { name: /Explore the whole Nest Zone C/ });

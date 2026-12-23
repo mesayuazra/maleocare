@@ -50,16 +50,17 @@ type SceneProps = {
   fallback: ReactNode;
   onFailure?: () => void;
   cameraPreview?: boolean;
+  cameraDetail?: boolean;
   cameraRig?: ReactNode;
 };
 
-export function HabitatScene({ zone, onReady, fallback, onFailure, cameraPreview, cameraRig }: SceneProps) {
+export function HabitatScene({ zone, onReady, fallback, onFailure, cameraPreview, cameraDetail, cameraRig }: SceneProps) {
   return (
     <HabitatRenderer fallback={fallback} onFailure={onFailure}>
       {fail => {
         switch (zone) {
           case 'A': return <CoastalHabitat localized diggingOnly={cameraPreview || Boolean(cameraRig)} cameraRig={cameraRig} onReady={onReady} onUnavailable={fail} />;
-          case 'B': return <Corridor onReady={onReady} />;
+          case 'B': return <Corridor onReady={onReady} onFailure={cameraPreview || cameraDetail ? fail : undefined} />;
           case 'C': return <RiversideHabitat cameraRig={cameraRig} ready={onReady} fail={fail} />;
           case 'Hatchery': return <Hatchery cameraRig={cameraRig} cameraPreview={cameraPreview} ready={onReady} fail={fail} />;
         }

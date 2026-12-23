@@ -1,5 +1,7 @@
 'use client';
 
+import { cacheGeometry, supportsWebGL } from '@/components/habitat/sceneResources';
+
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DoubleSide, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, TextureLoader, type DirectionalLight, type ShaderMaterial } from 'three';
@@ -9,11 +11,16 @@ import { riverBank, vertex, water } from './bank';
 type Props = { cameraRig?: React.ReactNode; ready: () => void; fail: () => void };
 const files = ['sand','stone','bark','leaves'].map(n => '/assets/zones/nest-a-3d/'+n+'.webp')
   .concat('/assets/zones/nest-a/background.png');
+const loadBank = cacheGeometry(riverBank);
+if (typeof window !== 'undefined') {
+  useLoader.preload(TextureLoader, files);
+  useLoader.preload(TextureLoader, '/assets/zones/nest-a/maleo-idle.png');
+}
 
 function Bend({ ready, fail }: Props) {
   const { camera, size, gl, invalidate } = useThree();
   const originals = useLoader(TextureLoader,files);
-  const bank = useMemo(() => riverBank(), []);
+  const bank = useMemo(() => loadBank(), []);
   const textures = useMemo(() => originals.map((image,i) => {
     const t = image.clone();
     t.colorSpace = SRGBColorSpace;
@@ -154,11 +161,7 @@ function Bend({ ready, fail }: Props) {
 }
 
 export default function River(props: Props) {
-  const [supported] = useState(() => {
-    const context = document.createElement('canvas').getContext('webgl2');
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(context);
-  });
+  const [supported] = useState(supportsWebGL);
   useEffect(() => { if (!supported) props.fail(); },[supported,props]);
   if (!supported) return null;
   return <Canvas frameloop="demand" dpr={[1,1.35]} shadows="percentage"

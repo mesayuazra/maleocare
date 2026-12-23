@@ -80,9 +80,9 @@ const at = (time: string) => `${today}T${time}:00+08:00`;
 export const maleoTrackers: MaleoTracker[] = [
   {
     trackerId: 'ML-001', lifeStage: 'adult', status: 'active', location: 'Western forest corridor',
-    x: 37, y: 40, color: '#73c56d', durationSeconds: 16,
-    movementLoop: [{ x: 37, y: 40 }, { x: 40, y: 37 }, { x: 44, y: 39 }, { x: 42, y: 43 }, { x: 37, y: 40 }],
-    trailPath: 'M 18 52 C 24 46 30 48 36 43 S 43 39 48 36',
+    x: 35, y: 48, color: '#73c56d', durationSeconds: 16,
+    movementLoop: [{ x: 35, y: 48 }, { x: 38, y: 44 }, { x: 42, y: 46 }, { x: 40, y: 50 }, { x: 35, y: 48 }],
+    trailPath: 'M 31 57 C 33 53 33 51 35 48 S 40 43 46 42',
     lastObservation: { observationId: 'fix-ml001-04', location: 'Western forest corridor', observedAt: '08:10 · 6 Dec 2026', source: '' },
     movementHistory: [
       { observationId: 'fix-ml001-01', location: 'Upper forest', observedAt: '07:42 · 6 Dec 2026', source: '' },
@@ -92,8 +92,8 @@ export const maleoTrackers: MaleoTracker[] = [
   },
   {
     trackerId: 'ML-002', lifeStage: 'adult', status: 'active', location: 'East forest corridor',
-    x: 72, y: 45, color: '#56bfc6', durationSeconds: 20,
-    movementLoop: [{ x: 72, y: 45 }, { x: 75, y: 42 }, { x: 78, y: 44 }, { x: 76, y: 48 }, { x: 72, y: 45 }],
+    x: 73, y: 45, color: '#56bfc6', durationSeconds: 20,
+    movementLoop: [{ x: 73, y: 45 }, { x: 74, y: 41 }, { x: 76, y: 42 }, { x: 75, y: 45 }, { x: 73, y: 45 }],
     trailPath: 'M 54 58 C 60 52 66 54 71 49 S 78 45 84 42',
     lastObservation: { observationId: 'fix-ml002-04', location: 'East forest corridor', observedAt: '08:12 · 6 Dec 2026', source: '' },
     movementHistory: [
@@ -104,16 +104,16 @@ export const maleoTrackers: MaleoTracker[] = [
   },
   {
     trackerId: 'ML-003', lifeStage: 'chick', status: 'active', location: 'Post-hatch corridor',
-    x: 76, y: 61, color: '#d69a37', durationSeconds: 22,
+    x: 75, y: 65, color: '#d69a37', durationSeconds: 22,
     movementLoop: [
-      { x: 76, y: 61 },
-      { x: 75, y: 61.5 },
-      { x: 74, y: 62.5 },
-      { x: 74.5, y: 63 },
-      { x: 75.5, y: 62 },
-      { x: 76, y: 61 },
+      { x: 75, y: 65 },
+      { x: 74, y: 65.5 },
+      { x: 73, y: 66.5 },
+      { x: 73.5, y: 67 },
+      { x: 74.5, y: 66 },
+      { x: 75, y: 65 },
     ],
-    trailPath: 'M 76 61 L 75 61.5 74 62.5 74.5 63 75.5 62 Z',
+    trailPath: 'M 75 65 L 74 65.5 73 66.5 73.5 67 74.5 66 Z',
     lastObservation: { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
     movementHistory: [
       { observationId: 'sighting-ml003-01', location: 'Post-hatch corridor', observedAt: '06:35 · 6 Dec 2026', source: 'Camera sighting · CAM 04' },
@@ -124,21 +124,21 @@ export const maleoTrackers: MaleoTracker[] = [
 export const predatorSightings: PredatorSighting[] = [
   {
     sightingId: 'LIZ-OBS-001', species: 'Monitor lizard · Varanus sp.', location: 'Nest Zone B edge',
-    x: 89.5, y: 54.8, lastSeenLabel: '13 min ago', observedAt: at('22:28'), source: 'Observation source not recorded',
+    x: 83, y: 49, lastSeenLabel: '13 min ago', observedAt: at('22:28'), source: 'Observation source not recorded',
     nearbySite: 'Nest Zone B', risk: 'Review recommended',
     track: {
-      kind: 'estimated', labelAt: [84, 34],
-      approach: 'M86 37 C89 39 85 42 82 44 S80 47 84 48', bend: [88, 49],
+      kind: 'estimated', labelAt: [78, 25],
+      approach: 'M77 28 C76 33 79 37 83 39 S87 43 85 45', bend: [83, 47],
     },
     riskExplanation: 'Observed near a nesting area. This sighting alone does not confirm an attack or egg loss.',
   },
   {
     sightingId: 'LIZ-OBS-002', species: 'Monitor lizard · Varanus sp.', location: 'South river edge',
-    x: 19, y: 65, lastSeenLabel: '27 min ago', observedAt: at('22:14'), source: 'Observation source not recorded',
+    x: 26, y: 70, lastSeenLabel: '27 min ago', observedAt: at('22:14'), source: 'Observation source not recorded',
     nearbySite: 'Nest Zone C', risk: 'Monitor',
     track: {
-      kind: 'estimated', labelAt: [6, 48],
-      approach: 'M4 51 C2 54 5 57 10 55 S16 53 18 56', bend: [20, 58],
+      kind: 'estimated', labelAt: [10, 51],
+      approach: 'M10 54 C8 57 11 60 15 60 S20 60 21 63', bend: [23, 66],
     },
     riskExplanation: 'A separate sighting near the southern habitat edge. Continue observation; no predation is confirmed.',
   },
