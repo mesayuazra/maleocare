@@ -32,17 +32,6 @@
 }
 .scene[data-state="ready"] { opacity: 1; }
 
-/* Luminance remapping keeps texture and motion visible in simulated IR. */
-.scene[data-ir="true"] {
-  filter: grayscale(1) contrast(1.16) brightness(.72) sepia(.5) hue-rotate(68deg) saturate(1.55);
-}
-.scene[data-ir="true"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 32%, #00160ecc 110%);
-}
-
 .detection {
   --stroke: linear-gradient(#71ffa1 0 0);
   --arm: clamp(9px, 1vw, 16px);
