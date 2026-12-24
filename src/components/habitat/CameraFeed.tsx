@@ -18,9 +18,8 @@ export function CameraFeed({ site, pan, night, reduced }: Props) {
     <>
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', transform,
         transition: reduced ? 'none' : 'transform .5s ease' }}>
-        <div role="img" aria-label={site.name} aria-hidden={!ready} data-zone-feed={zone} data-ready={ready}
-          style={{ position: 'absolute', inset: 0, opacity: ready ? 1 : 0,
-            filter: night ? 'grayscale(1) sepia(.85) hue-rotate(65deg) saturate(3.7) brightness(.83) contrast(1.25)' : undefined }}>
+        <div role="img" aria-label={site.name} aria-hidden={!ready} data-zone-feed={zone} data-ready={ready} data-ir={night}
+          style={{ position: 'absolute', inset: 0, opacity: ready ? 1 : 0 }}>
           <HabitatScene zone={zone} cameraPreview onReady={onReady} onFailure={onFailure} fallback={null} />
         </div>
       </div>
